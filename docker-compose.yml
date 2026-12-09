@@ -15,7 +15,24 @@ services:
     networks:
       - diad-network
 
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: diad-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - otel-collector
+    networks:
+      - diad-network
+
 networks:
   diad-network:
     name: diad-network
     driver: bridge
+
+volumes:
+  prometheus-data:
