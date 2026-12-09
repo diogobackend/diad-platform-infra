@@ -29,6 +29,20 @@ services:
     networks:
       - diad-network
 
+  grafana:
+    image: grafana/grafana:12.4.0
+    container_name: diad-grafana
+    restart: unless-stopped
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - diad-network
+
 networks:
   diad-network:
     name: diad-network
@@ -36,3 +50,4 @@ networks:
 
 volumes:
   prometheus-data:
+  grafana-data:
