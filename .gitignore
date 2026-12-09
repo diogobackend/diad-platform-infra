@@ -1,0 +1,18 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Local data
+data/
+logs/
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
