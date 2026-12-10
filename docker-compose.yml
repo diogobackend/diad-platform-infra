@@ -44,6 +44,20 @@ services:
     networks:
       - diad-network
 
+  loki:
+    image: grafana/loki:3.5.0
+    container_name: diad-loki
+    restart: unless-stopped
+    command:
+      - "-config.file=/etc/loki/config.yml"
+    volumes:
+      - ./observability/loki/config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    networks:
+      - diad-network
+
 networks:
   diad-network:
     name: diad-network
@@ -52,3 +66,4 @@ networks:
 volumes:
   prometheus-data:
   grafana-data:
+  loki-data:
