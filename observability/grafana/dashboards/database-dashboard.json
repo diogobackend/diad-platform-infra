@@ -1,0 +1,354 @@
+{
+  "uid": "diad-database",
+  "title": "DIAD - Database Monitoring",
+  "description": "Monitoramento JDBC e HikariCP dos microservices da DIAD Platform",
+  "tags": ["diad", "database", "jdbc", "hikaricp"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "application",
+        "label": "Microservice",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(hikaricp_connections, application)",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "pool",
+        "label": "Connection Pool",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(hikaricp_connections{application=\"$application\"}, pool)",
+        "refresh": 1,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Connection Pool Overview",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Total"
+        },
+        {
+          "refId": "B",
+          "expr": "hikaricp_connections_active{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Active"
+        },
+        {
+          "refId": "C",
+          "expr": "hikaricp_connections_idle{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Idle"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Connection Pool Saturation",
+      "type": "gauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * hikaricp_connections_active{application=\"$application\",pool=\"$pool\"} / hikaricp_connections_max{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Saturation",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Connection Pool Limits",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_max{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Maximum"
+        },
+        {
+          "refId": "B",
+          "expr": "hikaricp_connections_min{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Minimum"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pending Connections",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_pending{application=\"$application\",pool=\"$pool\"}",
+          "legendFormat": "Pending"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Average Connection Acquisition Time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hikaricp_connections_acquire_milliseconds_sum{application=\"$application\",pool=\"$pool\"}[5m]) / rate(hikaricp_connections_acquire_milliseconds_count{application=\"$application\",pool=\"$pool\"}[5m])",
+          "legendFormat": "Acquisition Time"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Average Connection Usage Time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hikaricp_connections_usage_milliseconds_sum{application=\"$application\",pool=\"$pool\"}[5m]) / rate(hikaricp_connections_usage_milliseconds_count{application=\"$application\",pool=\"$pool\"}[5m])",
+          "legendFormat": "Usage Time"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Average Connection Creation Time",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(hikaricp_connections_creation_milliseconds_sum{application=\"$application\",pool=\"$pool\"}[5m]) / rate(hikaricp_connections_creation_milliseconds_count{application=\"$application\",pool=\"$pool\"}[5m])",
+          "legendFormat": "Creation Time"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Connection Timeouts",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(hikaricp_connections_timeout_total{application=\"$application\",pool=\"$pool\"}[5m])",
+          "legendFormat": "Timeouts in 5m"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "JDBC Connections",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jdbc_connections_active{application=\"$application\"}",
+          "legendFormat": "{{name}} - Active"
+        },
+        {
+          "refId": "B",
+          "expr": "jdbc_connections_idle{application=\"$application\"}",
+          "legendFormat": "{{name}} - Idle"
+        },
+        {
+          "refId": "C",
+          "expr": "jdbc_connections_max{application=\"$application\"}",
+          "legendFormat": "{{name}} - Maximum"
+        },
+        {
+          "refId": "D",
+          "expr": "jdbc_connections_min{application=\"$application\"}",
+          "legendFormat": "{{name}} - Minimum"
+        }
+      ]
+    }
+  ]
+}
