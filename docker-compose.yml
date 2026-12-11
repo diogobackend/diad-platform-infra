@@ -21,6 +21,11 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+    depends_on:
+      loki:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
     networks:
       - diad-network
 
@@ -67,7 +72,10 @@ services:
       retries: 3
       start_period: 60s
     depends_on:
-      - otel-collector
+      otel-collector:
+        condition: service_healthy
+      alertmanager:
+        condition: service_healthy
     networks:
       - diad-network
 
@@ -90,7 +98,14 @@ services:
       retries: 3
       start_period: 60s
     depends_on:
-      - prometheus
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+      alertmanager:
+        condition: service_healthy
     networks:
       - diad-network
 
