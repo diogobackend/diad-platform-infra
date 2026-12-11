@@ -58,6 +58,20 @@ services:
     networks:
       - diad-network
 
+  tempo:
+    image: grafana/tempo:2.9.1
+    container_name: diad-tempo
+    restart: unless-stopped
+    command:
+      - "-config.file=/etc/tempo/config.yml"
+    volumes:
+      - ./observability/tempo/config.yml:/etc/tempo/config.yml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "127.0.0.1:3200:3200"
+    networks:
+      - diad-network
+
 networks:
   diad-network:
     name: diad-network
@@ -67,3 +81,4 @@ volumes:
   prometheus-data:
   grafana-data:
   loki-data:
+  tempo-data:
