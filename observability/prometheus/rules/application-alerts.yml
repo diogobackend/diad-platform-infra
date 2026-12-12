@@ -128,3 +128,22 @@ groups:
         annotations:
           summary: "Monitoring target unavailable"
           description: "Target {{ $labels.job }} at {{ $labels.instance }} is unavailable."
+
+      - alert: ApplicationTelemetryMissing
+        expr: |
+          (
+            max by (application) (
+              changes(process_uptime_milliseconds{application="diad-auth-service"}[3m])
+            ) == 0
+          )
+          or
+          absent_over_time(
+            process_uptime_milliseconds{application="diad-auth-service"}[3m]
+          )
+        for: 1m
+        labels:
+          severity: critical
+          category: telemetry
+        annotations:
+          summary: "Application telemetry missing"
+          description: "Application {{ $labels.application }} has stopped reporting or updating telemetry."
