@@ -1,0 +1,689 @@
+rule_files:
+  - application-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # ============================================================
+  # 01 - MonitoringTargetDown
+  # ============================================================
+
+  - name: Monitoring target remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="otel-collector",instance="otel-collector:8889"}'
+        values: '1+0x20'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: MonitoringTargetDown
+        exp_alerts: []
+
+  - name: Monitoring target becomes unavailable
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="otel-collector",instance="otel-collector:8889"}'
+        values: '0+0x20'
+
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: MonitoringTargetDown
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: MonitoringTargetDown
+        exp_alerts:
+          - exp_labels:
+              job: otel-collector
+              instance: otel-collector:8889
+              severity: critical
+              category: infrastructure
+            exp_annotations:
+              summary: "Monitoring target unavailable"
+              description: "Target otel-collector at otel-collector:8889 is unavailable."
+
+  - name: Monitoring target recovers
+    interval: 15s
+
+    input_series:
+      - series: 'up{job="otel-collector",instance="otel-collector:8889"}'
+        values: '0+0x8 1+0x12'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: MonitoringTargetDown
+        exp_alerts:
+          - exp_labels:
+              job: otel-collector
+              instance: otel-collector:8889
+              severity: critical
+              category: infrastructure
+            exp_annotations:
+              summary: "Monitoring target unavailable"
+              description: "Target otel-collector at otel-collector:8889 is unavailable."
+
+      - eval_time: 3m
+        alertname: MonitoringTargetDown
+        exp_alerts: []
+
+  # ============================================================
+  # 02 - ApplicationTelemetryMissing
+  # ============================================================
+
+  - name: Application telemetry remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'process_uptime_milliseconds{application="diad-auth-service"}'
+        values: '0+15000x40'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ApplicationTelemetryMissing
+        exp_alerts: []
+
+  - name: Application telemetry stops updating
+    interval: 15s
+
+    input_series:
+      - series: 'process_uptime_milliseconds{application="diad-auth-service"}'
+        values: '0+15000x8 120000+0x32'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ApplicationTelemetryMissing
+        exp_alerts: []
+
+      - eval_time: 7m
+        alertname: ApplicationTelemetryMissing
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: critical
+              category: telemetry
+            exp_annotations:
+              summary: "Application telemetry missing"
+              description: "Application diad-auth-service has stopped reporting or updating telemetry."
+
+  - name: Application telemetry is completely absent
+    interval: 15s
+
+    input_series: []
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ApplicationTelemetryMissing
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: critical
+              category: telemetry
+            exp_annotations:
+              summary: "Application telemetry missing"
+              description: "Application diad-auth-service has stopped reporting or updating telemetry."
+
+  - name: Application telemetry recovers
+    interval: 15s
+
+    input_series:
+      - series: 'process_uptime_milliseconds{application="diad-auth-service"}'
+        values: '120000+0x24 135000+15000x20'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ApplicationTelemetryMissing
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: critical
+              category: telemetry
+            exp_annotations:
+              summary: "Application telemetry missing"
+              description: "Application diad-auth-service has stopped reporting or updating telemetry."
+
+      - eval_time: 8m
+        alertname: ApplicationTelemetryMissing
+        exp_alerts: []
+
+  # ============================================================
+  # 03 - HighHttpErrorRate
+  # ============================================================
+
+  - name: HTTP error rate remains below threshold
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="200"}'
+        values: '0+99x40'
+
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="500"}'
+        values: '0+1x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighHttpErrorRate
+        exp_alerts: []
+
+  - name: HTTP error rate reaches threshold
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="200"}'
+        values: '0+95x40'
+
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="500"}'
+        values: '0+5x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighHttpErrorRate
+        exp_alerts: []
+
+  - name: HTTP error rate exceeds threshold and recovers
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="200"}'
+        values: '0+90x48 4419+99x48'
+
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="500"}'
+        values: '0+10x48 481+1x48'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighHttpErrorRate
+        exp_alerts: []
+
+      - eval_time: 8m
+        alertname: HighHttpErrorRate
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: critical
+              category: http
+            exp_annotations:
+              summary: "High HTTP error rate"
+              description: "Application diad-auth-service has an HTTP 5xx error rate above 5%."
+
+      - eval_time: 19m
+        alertname: HighHttpErrorRate
+        exp_alerts: []
+
+  - name: HTTP error rate without traffic
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="200"}'
+        values: '0+0x40'
+
+      - series: 'http_server_requests_milliseconds_count{application="diad-auth-service",status="500"}'
+        values: '0+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighHttpErrorRate
+        exp_alerts: []
+
+  # ============================================================
+  # 04 - HighHttpLatency
+  # ============================================================
+
+  - name: HTTP latency remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="1000"}'
+        values: '0+90x40'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="2000"}'
+        values: '0+99x40'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="4000"}'
+        values: '0+100x40'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="+Inf"}'
+        values: '0+100x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighHttpLatency
+        exp_alerts: []
+
+  - name: HTTP latency exceeds threshold and recovers
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="1000"}'
+        values: '0+20x48 1050+90x48'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="2000"}'
+        values: '0+50x48 2499+99x48'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="4000"}'
+        values: '0+100x97'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="+Inf"}'
+        values: '0+100x97'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighHttpLatency
+        exp_alerts: []
+
+      - eval_time: 8m
+        alertname: HighHttpLatency
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: warning
+              category: http
+            exp_annotations:
+              summary: "High HTTP latency"
+              description: "Application diad-auth-service has P95 latency above 2000 ms."
+
+      - eval_time: 19m
+        alertname: HighHttpLatency
+        exp_alerts: []
+
+  - name: HTTP latency without traffic
+    interval: 15s
+
+    input_series:
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="1000"}'
+        values: '0+0x40'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="2000"}'
+        values: '0+0x40'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="4000"}'
+        values: '0+0x40'
+
+      - series: 'http_server_requests_milliseconds_bucket{application="diad-auth-service",le="+Inf"}'
+        values: '0+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighHttpLatency
+        exp_alerts: []
+
+  # ============================================================
+  # 05 - HighJvmHeapMemoryUsage
+  # ============================================================
+
+  - name: JVM heap remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'jvm_memory_used_bytes{application="diad-auth-service",area="heap",id="G1 Old Gen"}'
+        values: '600000000+0x40'
+
+      - series: 'jvm_memory_max_bytes{application="diad-auth-service",area="heap",id="G1 Old Gen"}'
+        values: '1000000000+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighJvmHeapMemoryUsage
+        exp_alerts: []
+
+  - name: JVM heap reaches threshold
+    interval: 15s
+
+    input_series:
+      - series: 'jvm_memory_used_bytes{application="diad-auth-service",area="heap",id="G1 Old Gen"}'
+        values: '850000000+0x40'
+
+      - series: 'jvm_memory_max_bytes{application="diad-auth-service",area="heap",id="G1 Old Gen"}'
+        values: '1000000000+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighJvmHeapMemoryUsage
+        exp_alerts: []
+
+  - name: JVM heap exceeds threshold and recovers
+    interval: 15s
+
+    input_series:
+      - series: 'jvm_memory_used_bytes{application="diad-auth-service",area="heap",id="G1 Old Gen"}'
+        values: '950000000+0x24 600000000+0x24'
+
+      - series: 'jvm_memory_max_bytes{application="diad-auth-service",area="heap",id="G1 Old Gen"}'
+        values: '1000000000+0x49'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighJvmHeapMemoryUsage
+        exp_alerts: []
+
+      - eval_time: 5m30s
+        alertname: HighJvmHeapMemoryUsage
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: warning
+              category: jvm
+            exp_annotations:
+              summary: "High JVM heap memory usage"
+              description: "Application diad-auth-service is using more than 85% of its reported maximum heap capacity."
+
+      - eval_time: 8m
+        alertname: HighJvmHeapMemoryUsage
+        exp_alerts: []
+
+  - name: JVM heap ignores undefined maximum capacity
+    interval: 15s
+
+    input_series:
+      - series: 'jvm_memory_used_bytes{application="diad-auth-service",area="heap",id="G1 Eden Space"}'
+        values: '500000000+0x40'
+
+      - series: 'jvm_memory_max_bytes{application="diad-auth-service",area="heap",id="G1 Eden Space"}'
+        values: '-1+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighJvmHeapMemoryUsage
+        exp_alerts: []
+
+  # ============================================================
+  # 06 - HighCpuUsage
+  # ============================================================
+
+  - name: CPU usage remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'process_cpu_usage{application="diad-auth-service"}'
+        values: '0.40+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighCpuUsage
+        exp_alerts: []
+
+  - name: CPU usage reaches threshold
+    interval: 15s
+
+    input_series:
+      - series: 'process_cpu_usage{application="diad-auth-service"}'
+        values: '0.80+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighCpuUsage
+        exp_alerts: []
+
+  - name: CPU usage exceeds threshold and recovers
+    interval: 15s
+
+    input_series:
+      - series: 'process_cpu_usage{application="diad-auth-service"}'
+        values: '0.95+0x24 0.40+0x24'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighCpuUsage
+        exp_alerts: []
+
+      - eval_time: 5m30s
+        alertname: HighCpuUsage
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              severity: warning
+              category: resources
+            exp_annotations:
+              summary: "High application CPU usage"
+              description: "Application diad-auth-service has CPU usage above 80%."
+
+      - eval_time: 8m
+        alertname: HighCpuUsage
+        exp_alerts: []
+
+  # ============================================================
+  # 07 - HighDiskUsage
+  # ============================================================
+
+  - name: Disk usage remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'disk_free_bytes{application="diad-auth-service",path="/data"}'
+        values: '400000000+0x40'
+
+      - series: 'disk_total_bytes{application="diad-auth-service",path="/data"}'
+        values: '1000000000+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighDiskUsage
+        exp_alerts: []
+
+  - name: Disk usage reaches threshold
+    interval: 15s
+
+    input_series:
+      - series: 'disk_free_bytes{application="diad-auth-service",path="/data"}'
+        values: '100000000+0x40'
+
+      - series: 'disk_total_bytes{application="diad-auth-service",path="/data"}'
+        values: '1000000000+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighDiskUsage
+        exp_alerts: []
+
+  - name: Disk usage exceeds threshold and recovers
+    interval: 15s
+
+    input_series:
+      - series: 'disk_free_bytes{application="diad-auth-service",path="/data"}'
+        values: '50000000+0x24 400000000+0x24'
+
+      - series: 'disk_total_bytes{application="diad-auth-service",path="/data"}'
+        values: '1000000000+0x49'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighDiskUsage
+        exp_alerts: []
+
+      - eval_time: 5m30s
+        alertname: HighDiskUsage
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              path: /data
+              severity: critical
+              category: resources
+            exp_annotations:
+              summary: "High disk usage"
+              description: "Filesystem monitored by diad-auth-service has usage above 90%."
+
+      - eval_time: 8m
+        alertname: HighDiskUsage
+        exp_alerts: []
+
+  # ============================================================
+  # 08 - HighConnectionPoolSaturation
+  # ============================================================
+
+  - name: Database connection pool remains healthy
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_active{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '4+0x40'
+
+      - series: 'hikaricp_connections_max{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '10+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighConnectionPoolSaturation
+        exp_alerts: []
+
+  - name: Database connection pool reaches threshold
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_active{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '9+0x40'
+
+      - series: 'hikaricp_connections_max{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '10+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: HighConnectionPoolSaturation
+        exp_alerts: []
+
+  - name: Database connection pool becomes saturated and recovers
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_active{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '10+0x16 4+0x16'
+
+      - series: 'hikaricp_connections_max{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '10+0x33'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HighConnectionPoolSaturation
+        exp_alerts: []
+
+      - eval_time: 3m
+        alertname: HighConnectionPoolSaturation
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              pool: HikariPool-1
+              severity: critical
+              category: database
+            exp_annotations:
+              summary: "Database connection pool saturation"
+              description: "Application diad-auth-service pool HikariPool-1 has saturation above 90%."
+
+      - eval_time: 6m
+        alertname: HighConnectionPoolSaturation
+        exp_alerts: []
+
+  # ============================================================
+  # 09 - DatabaseConnectionTimeout
+  # ============================================================
+
+  - name: Database connection has no timeouts
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_timeout_total{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '0+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DatabaseConnectionTimeout
+        exp_alerts: []
+
+  - name: Database connection has historical timeouts only
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_timeout_total{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '10+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DatabaseConnectionTimeout
+        exp_alerts: []
+
+  - name: Database connection timeout occurs and alert recovers
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_timeout_total{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '0+0x7 1+0x32'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: DatabaseConnectionTimeout
+        exp_alerts: []
+
+      - eval_time: 2m
+        alertname: DatabaseConnectionTimeout
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              pool: HikariPool-1
+              severity: critical
+              category: database
+            exp_annotations:
+              summary: "Database connection timeout"
+              description: "Application diad-auth-service detected a database connection timeout."
+
+      - eval_time: 8m
+        alertname: DatabaseConnectionTimeout
+        exp_alerts: []
+
+  # ============================================================
+  # 10 - PendingDatabaseConnections
+  # ============================================================
+
+  - name: Database has no pending connections
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_pending{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '0+0x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PendingDatabaseConnections
+        exp_alerts: []
+
+  - name: Database connections wait briefly
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_pending{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '3+0x4 0+0x20'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PendingDatabaseConnections
+        exp_alerts: []
+
+      - eval_time: 3m
+        alertname: PendingDatabaseConnections
+        exp_alerts: []
+
+  - name: Database connections remain pending and recover
+    interval: 15s
+
+    input_series:
+      - series: 'hikaricp_connections_pending{application="diad-auth-service",pool="HikariPool-1"}'
+        values: '5+0x16 0+0x16'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PendingDatabaseConnections
+        exp_alerts: []
+
+      - eval_time: 3m
+        alertname: PendingDatabaseConnections
+        exp_alerts:
+          - exp_labels:
+              application: diad-auth-service
+              pool: HikariPool-1
+              severity: warning
+              category: database
+            exp_annotations:
+              summary: "Pending database connections"
+              description: "Application diad-auth-service has threads waiting for database connections."
+
+      - eval_time: 6m
+        alertname: PendingDatabaseConnections
+        exp_alerts: []
