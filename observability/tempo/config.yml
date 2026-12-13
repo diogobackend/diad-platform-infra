@@ -35,6 +35,7 @@ metrics_generator:
 overrides:
   defaults:
     metrics_generator:
+      max_active_series: 10000
       processors:
         - service-graphs
         - span-metrics
