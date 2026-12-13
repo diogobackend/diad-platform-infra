@@ -2,7 +2,7 @@ global:
   resolve_timeout: 5m
 
 route:
-  receiver: default
+  receiver: telegram
   group_by:
     - alertname
     - application
@@ -12,5 +12,87 @@ route:
   group_interval: 5m
   repeat_interval: 4h
 
+inhibit_rules:
+  - source_matchers:
+      - 'alertname="MonitoringTargetDown"'
+      - 'job="otel-collector"'
+    target_matchers:
+      - 'alertname="ApplicationTelemetryMissing"'
+
 receivers:
-  - name: default
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /run/secrets/telegram-bot-token.txt
+        chat_id: 8036840538
+        send_resolved: true
+        parse_mode: HTML
+        
+        message: |
+          {{ range .Alerts -}}
+
+          {{ $dashboard := "diad-overview" -}}
+
+          {{ if eq .Labels.category "http" -}}
+            {{ $dashboard = "diad-http" -}}
+          {{ else if eq .Labels.category "jvm" -}}
+            {{ $dashboard = "diad-jvm" -}}
+          {{ else if eq .Labels.category "resources" -}}
+            {{ $dashboard = "diad-resources" -}}
+          {{ else if eq .Labels.category "database" -}}
+            {{ $dashboard = "diad-database" -}}
+          {{ else if eq .Labels.category "infrastructure" -}}
+            {{ $dashboard = "diad-alerts" -}}
+          {{ end -}}
+
+          {{ if .Annotations.dashboard_uid -}}
+            {{ $dashboard = .Annotations.dashboard_uid -}}
+          {{ end -}}
+
+          {{ $from := (.StartsAt.Add -900000000000).UnixMilli -}}
+          {{ $to := "now" -}}
+
+          {{ if eq .Status "resolved" -}}
+            {{ $to = printf "%d" (.EndsAt.Add 300000000000).UnixMilli -}}
+          {{ end -}}
+
+          {{ $grafanaURL := printf "http://localhost:3000/d/%s?orgId=1&from=%d&to=%s" $dashboard $from $to -}}
+
+          {{ if .Labels.application -}}
+            {{ $grafanaURL = printf "%s&var-application=%s" $grafanaURL (.Labels.application | urlquery) -}}
+          {{ end -}}
+
+          {{ if .Annotations.panel_id -}}
+            {{ $grafanaURL = printf "%s&viewPanel=%s" $grafanaURL (.Annotations.panel_id | urlquery) -}}
+          {{ end -}}
+
+          {{ if eq .Status "resolved" -}}
+          <b>🟢 DIAD — RESOLVIDO</b>
+          {{ else if eq .Labels.severity "critical" -}}
+          <b>🔴 DIAD — ALERTA CRÍTICO</b>
+          {{ else if eq .Labels.severity "warning" -}}
+          <b>🟡 DIAD — ATENÇÃO</b>
+          {{ else -}}
+          <b>🔵 DIAD — NOTIFICAÇÃO</b>
+          {{ end }}
+
+          {{ if and (eq .Labels.alertname "MonitoringTargetDown") (eq .Labels.job "otel-collector") }}
+          <b>Aplicações potencialmente afetadas:</b> Todas as aplicações integradas ao Collector.
+
+          <b>Componente:</b> otel-collector
+
+          <b>Problema:</b> Collector indisponível. Recebimento de telemetria comprometido.
+          {{ else }}
+          <b>Aplicação:</b> {{ if .Labels.application }}{{ .Labels.application | html }}{{ else if .Labels.service }}{{ .Labels.service | html }}{{ else }}Infraestrutura{{ end }}
+
+          <b>Componente:</b> {{ if .Labels.component }}{{ .Labels.component | html }}{{ else if .Labels.pool }}{{ .Labels.pool | html }}{{ else if .Labels.application }}{{ .Labels.application | html }}{{ else if .Labels.job }}{{ .Labels.job | html }}{{ else if .Labels.instance }}{{ .Labels.instance | html }}{{ else }}Não identificado{{ end }}
+
+          <b>Problema:</b> {{ if .Annotations.description }}{{ .Annotations.description | html }}{{ else if .Annotations.summary }}{{ .Annotations.summary | html }}{{ else }}{{ .Labels.alertname | html }}{{ end }}
+          {{ end }}
+          <b>Horário:</b> {{ if eq .Status "resolved" }}{{ .EndsAt | tz "America/Sao_Paulo" | date "02/01/2006 às 15:04" }}{{ else }}{{ .StartsAt | tz "America/Sao_Paulo" | date "02/01/2006 às 15:04" }}{{ end }}
+
+          <b>Status:</b> {{ if eq .Status "resolved" }}Normalizado{{ else }}Em andamento{{ end }}
+
+          <b>Grafana:</b>
+          {{ $grafanaURL | html }}
+
+          {{ end }}

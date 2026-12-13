@@ -19,8 +19,8 @@ groups:
           severity: critical
           category: http
         annotations:
-          summary: "High HTTP error rate"
-          description: "Application {{ $labels.application }} has an HTTP 5xx error rate above 5%."
+          summary: "Alta taxa de erros HTTP"
+          description: "Taxa de erros HTTP 5xx acima de 5%."
 
       - alert: HighHttpLatency
         expr: |
@@ -35,8 +35,8 @@ groups:
           severity: warning
           category: http
         annotations:
-          summary: "High HTTP latency"
-          description: "Application {{ $labels.application }} has P95 latency above 2000 ms."
+          summary: "Alta latência HTTP"
+          description: "Latência P95 das requisições HTTP acima de 2 segundos."
 
       - alert: HighJvmHeapMemoryUsage
         expr: |
@@ -54,8 +54,8 @@ groups:
           severity: warning
           category: jvm
         annotations:
-          summary: "High JVM heap memory usage"
-          description: "Application {{ $labels.application }} is using more than 85% of its reported maximum heap capacity."
+          summary: "Alto consumo de memória JVM"
+          description: "Utilização de memória Heap acima de 85% da capacidade máxima reportada."
 
       - alert: HighCpuUsage
         expr: |
@@ -65,8 +65,8 @@ groups:
           severity: warning
           category: resources
         annotations:
-          summary: "High application CPU usage"
-          description: "Application {{ $labels.application }} has CPU usage above 80%."
+          summary: "Alto consumo de CPU"
+          description: "Utilização de CPU acima de 80%."
 
       - alert: HighDiskUsage
         expr: |
@@ -78,8 +78,8 @@ groups:
           severity: critical
           category: resources
         annotations:
-          summary: "High disk usage"
-          description: "Filesystem monitored by {{ $labels.application }} has usage above 90%."
+          summary: "Alto consumo de disco"
+          description: "Utilização do espaço em disco acima de 90%."
 
       - alert: HighConnectionPoolSaturation
         expr: |
@@ -93,8 +93,8 @@ groups:
           severity: critical
           category: database
         annotations:
-          summary: "Database connection pool saturation"
-          description: "Application {{ $labels.application }} pool {{ $labels.pool }} has saturation above 90%."
+          summary: "Saturação do pool de conexões"
+          description: "Pool de conexões {{ $labels.pool }} com utilização acima de 90%."
 
       - alert: DatabaseConnectionTimeout
         expr: |
@@ -104,8 +104,8 @@ groups:
           severity: critical
           category: database
         annotations:
-          summary: "Database connection timeout"
-          description: "Application {{ $labels.application }} detected a database connection timeout."
+          summary: "Timeout de conexão com o banco de dados"
+          description: "Tempo limite excedido ao obter conexão com o banco de dados."
 
       - alert: PendingDatabaseConnections
         expr: |
@@ -115,8 +115,8 @@ groups:
           severity: warning
           category: database
         annotations:
-          summary: "Pending database connections"
-          description: "Application {{ $labels.application }} has threads waiting for database connections."
+          summary: "Conexões pendentes no banco de dados"
+          description: "Existem threads aguardando conexões disponíveis no banco de dados."
 
       - alert: MonitoringTargetDown
         expr: |
@@ -126,8 +126,8 @@ groups:
           severity: critical
           category: infrastructure
         annotations:
-          summary: "Monitoring target unavailable"
-          description: "Target {{ $labels.job }} at {{ $labels.instance }} is unavailable."
+          summary: "Componente indisponível"
+          description: "Serviço indisponível no endereço {{ $labels.instance }}."
 
       - alert: ApplicationTelemetryMissing
         expr: |
@@ -145,5 +145,5 @@ groups:
           severity: critical
           category: telemetry
         annotations:
-          summary: "Application telemetry missing"
-          description: "Application {{ $labels.application }} has stopped reporting or updating telemetry."
+          summary: "Ausência de telemetria"
+          description: "Aplicação parou de enviar ou atualizar métricas."

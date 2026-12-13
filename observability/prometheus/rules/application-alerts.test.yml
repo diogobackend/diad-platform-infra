@@ -41,8 +41,8 @@ tests:
               severity: critical
               category: infrastructure
             exp_annotations:
-              summary: "Monitoring target unavailable"
-              description: "Target otel-collector at otel-collector:8889 is unavailable."
+              summary: "Componente indisponível"
+              description: "Serviço indisponível no endereço otel-collector:8889."
 
   - name: Monitoring target recovers
     interval: 15s
@@ -61,8 +61,8 @@ tests:
               severity: critical
               category: infrastructure
             exp_annotations:
-              summary: "Monitoring target unavailable"
-              description: "Target otel-collector at otel-collector:8889 is unavailable."
+              summary: "Componente indisponível"
+              description: "Serviço indisponível no endereço otel-collector:8889."
 
       - eval_time: 3m
         alertname: MonitoringTargetDown
@@ -104,8 +104,8 @@ tests:
               severity: critical
               category: telemetry
             exp_annotations:
-              summary: "Application telemetry missing"
-              description: "Application diad-auth-service has stopped reporting or updating telemetry."
+              summary: "Ausência de telemetria"
+              description: "Aplicação parou de enviar ou atualizar métricas."
 
   - name: Application telemetry is completely absent
     interval: 15s
@@ -121,8 +121,8 @@ tests:
               severity: critical
               category: telemetry
             exp_annotations:
-              summary: "Application telemetry missing"
-              description: "Application diad-auth-service has stopped reporting or updating telemetry."
+              summary: "Ausência de telemetria"
+              description: "Aplicação parou de enviar ou atualizar métricas."
 
   - name: Application telemetry recovers
     interval: 15s
@@ -140,8 +140,8 @@ tests:
               severity: critical
               category: telemetry
             exp_annotations:
-              summary: "Application telemetry missing"
-              description: "Application diad-auth-service has stopped reporting or updating telemetry."
+              summary: "Ausência de telemetria"
+              description: "Aplicação parou de enviar ou atualizar métricas."
 
       - eval_time: 8m
         alertname: ApplicationTelemetryMissing
@@ -204,8 +204,8 @@ tests:
               severity: critical
               category: http
             exp_annotations:
-              summary: "High HTTP error rate"
-              description: "Application diad-auth-service has an HTTP 5xx error rate above 5%."
+              summary: "Alta taxa de erros HTTP"
+              description: "Taxa de erros HTTP 5xx acima de 5%."
 
       - eval_time: 19m
         alertname: HighHttpErrorRate
@@ -280,8 +280,8 @@ tests:
               severity: warning
               category: http
             exp_annotations:
-              summary: "High HTTP latency"
-              description: "Application diad-auth-service has P95 latency above 2000 ms."
+              summary: "Alta latência HTTP"
+              description: "Latência P95 das requisições HTTP acima de 2 segundos."
 
       - eval_time: 19m
         alertname: HighHttpLatency
@@ -365,8 +365,8 @@ tests:
               severity: warning
               category: jvm
             exp_annotations:
-              summary: "High JVM heap memory usage"
-              description: "Application diad-auth-service is using more than 85% of its reported maximum heap capacity."
+              summary: "Alto consumo de memória JVM"
+              description: "Utilização de memória Heap acima de 85% da capacidade máxima reportada."
 
       - eval_time: 8m
         alertname: HighJvmHeapMemoryUsage
@@ -435,8 +435,8 @@ tests:
               severity: warning
               category: resources
             exp_annotations:
-              summary: "High application CPU usage"
-              description: "Application diad-auth-service has CPU usage above 80%."
+              summary: "Alto consumo de CPU"
+              description: "Utilização de CPU acima de 80%."
 
       - eval_time: 8m
         alertname: HighCpuUsage
@@ -500,8 +500,8 @@ tests:
               severity: critical
               category: resources
             exp_annotations:
-              summary: "High disk usage"
-              description: "Filesystem monitored by diad-auth-service has usage above 90%."
+              summary: "Alto consumo de disco"
+              description: "Utilização do espaço em disco acima de 90%."
 
       - eval_time: 8m
         alertname: HighDiskUsage
@@ -565,8 +565,8 @@ tests:
               severity: critical
               category: database
             exp_annotations:
-              summary: "Database connection pool saturation"
-              description: "Application diad-auth-service pool HikariPool-1 has saturation above 90%."
+              summary: "Saturação do pool de conexões"
+              description: "Pool de conexões HikariPool-1 com utilização acima de 90%."
 
       - eval_time: 6m
         alertname: HighConnectionPoolSaturation
@@ -621,8 +621,8 @@ tests:
               severity: critical
               category: database
             exp_annotations:
-              summary: "Database connection timeout"
-              description: "Application diad-auth-service detected a database connection timeout."
+              summary: "Timeout de conexão com o banco de dados"
+              description: "Tempo limite excedido ao obter conexão com o banco de dados."
 
       - eval_time: 8m
         alertname: DatabaseConnectionTimeout
@@ -681,8 +681,8 @@ tests:
               severity: warning
               category: database
             exp_annotations:
-              summary: "Pending database connections"
-              description: "Application diad-auth-service has threads waiting for database connections."
+              summary: "Conexões pendentes no banco de dados"
+              description: "Existem threads aguardando conexões disponíveis no banco de dados."
 
       - eval_time: 6m
         alertname: PendingDatabaseConnections

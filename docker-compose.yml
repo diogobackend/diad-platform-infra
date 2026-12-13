@@ -38,6 +38,7 @@ services:
       - "--storage.path=/alertmanager"
     volumes:
       - ./observability/alertmanager/config.yml:/etc/alertmanager/config.yml:ro
+      - ./secrets/telegram-bot-token.txt:/run/secrets/telegram-bot-token.txt:ro
       - alertmanager-data:/alertmanager
     ports:
       - "127.0.0.1:9093:9093"
