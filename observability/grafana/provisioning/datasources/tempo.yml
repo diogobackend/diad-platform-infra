@@ -20,3 +20,9 @@ datasources:
         filterByTraceID: true
         filterBySpanID: false
         customQuery: false
+
+      serviceMap:
+        datasourceUid: prometheus
+
+      nodeGraph:
+        enabled: true
