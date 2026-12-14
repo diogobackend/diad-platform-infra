@@ -221,6 +221,30 @@ services:
         condition: service_healthy
     networks:
       - diad-network
+  
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:v1.9.0
+    container_name: diad-kafka-exporter
+    restart: unless-stopped
+    command:
+      - "--kafka.server=kafka:29092"
+      - "--web.listen-address=:9308"
+      - "--web.telemetry-path=/metrics"
+      - "--offset.show-all"
+      - "--kafka.labels=diad-local"
+    ports:
+      - "127.0.0.1:9308:9308"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9308/metrics"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - diad-network
 
 networks:
   diad-network:
