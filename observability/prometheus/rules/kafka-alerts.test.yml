@@ -1,0 +1,124 @@
+rule_files:
+  - kafka-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # Broker indisponível
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kafka-exporter",instance="kafka-exporter:9308"}'
+        values: '1 1 1 1 1 1 1'
+
+      - series: 'kafka_brokers{job="kafka-exporter",instance="kafka-exporter:9308"}'
+        values: '1 0 0 0 0 0 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: KafkaBrokerUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              severity: critical
+              category: kafka
+            exp_annotations:
+              summary: "Broker Kafka indisponível"
+              description: "Nenhum broker Kafka disponível ou reportado pelo Exporter."
+
+      - eval_time: 1m30s
+        alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
+  # Métrica de brokers ausente
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kafka-exporter",instance="kafka-exporter:9308"}'
+        values: '1 1 1 1 1 1'
+
+      - series: 'kafka_brokers{job="kafka-exporter",instance="kafka-exporter:9308"}'
+        values: '_ _ _ _ _ 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: KafkaBrokerUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              severity: critical
+              category: kafka
+            exp_annotations:
+              summary: "Broker Kafka indisponível"
+              description: "Nenhum broker Kafka disponível ou reportado pelo Exporter."
+
+      - eval_time: 1m15s
+        alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
+  # Partição com replicação insuficiente
+  - interval: 15s
+    input_series:
+      - series: 'kafka_topic_partition_under_replicated_partition{job="kafka-exporter",instance="kafka-exporter:9308",topic="diad.test.events",partition="0"}'
+        values: '0 1 1 1 1 1 1 1 1 1 0'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: KafkaUnderReplicatedPartitions
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: KafkaUnderReplicatedPartitions
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              topic: diad.test.events
+              partition: "0"
+              severity: critical
+              category: kafka
+            exp_annotations:
+              summary: "Partição com replicação insuficiente"
+              description: "Partição 0 do tópico diad.test.events apresenta replicação insuficiente."
+
+      - eval_time: 2m30s
+        alertname: KafkaUnderReplicatedPartitions
+        exp_alerts: []
+
+  # Partição sem líder
+  - interval: 15s
+    input_series:
+      - series: 'kafka_topic_partitions{job="kafka-exporter",instance="kafka-exporter:9308",topic="diad.test.events"}'
+        values: '2 2 2 2 2 2 2'
+
+      - series: 'kafka_topic_partition_leader{job="kafka-exporter",instance="kafka-exporter:9308",topic="diad.test.events",partition="0"}'
+        values: '1 -1 -1 -1 -1 -1 1'
+
+      - series: 'kafka_topic_partition_leader{job="kafka-exporter",instance="kafka-exporter:9308",topic="diad.test.events",partition="1"}'
+        values: '1 1 1 1 1 1 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: KafkaPartitionWithoutLeader
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: KafkaPartitionWithoutLeader
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              topic: diad.test.events
+              severity: critical
+              category: kafka
+            exp_annotations:
+              summary: "Partição Kafka sem líder reportado"
+              description: "Uma ou mais partições do tópico diad.test.events não possuem líder reportado pelo Exporter."
+
+      - eval_time: 1m30s
+        alertname: KafkaPartitionWithoutLeader
+        exp_alerts: []
