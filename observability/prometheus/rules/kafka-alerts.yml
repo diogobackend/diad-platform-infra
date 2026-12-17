@@ -1,0 +1,85 @@
+groups:
+  - name: diad-kafka-alerts
+    interval: 15s
+
+    rules:
+      - alert: KafkaBrokerUnavailable
+        expr: |
+          (
+            kafka_brokers{job="kafka-exporter"} < 1
+            or
+            (
+              up{job="kafka-exporter"} == 1
+              unless on (job, instance)
+              kafka_brokers{job="kafka-exporter"}
+            )
+          )
+          and on (job, instance)
+          (up{job="kafka-exporter"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+          category: kafka
+        annotations:
+          summary: "Broker Kafka indisponível"
+          description: "Nenhum broker Kafka disponível ou reportado pelo Exporter."
+
+      - alert: KafkaHighConsumerLag
+        expr: |
+          (
+            kafka_consumergroup_lag_sum{job="kafka-exporter", topic!~"__.*"} >= 100
+          )
+          and
+          (
+            kafka_consumergroup_lag_sum{job="kafka-exporter", topic!~"__.*"} < 1000
+          )
+        for: 5m
+        labels:
+          severity: warning
+          category: kafka
+        annotations:
+          summary: "Consumer Lag elevado"
+          description: "Consumer Group {{ $labels.consumergroup }} possui {{ $value }} mensagens pendentes no tópico {{ $labels.topic }}."
+
+      - alert: KafkaCriticalConsumerLag
+        expr: |
+          kafka_consumergroup_lag_sum{job="kafka-exporter", topic!~"__.*"} >= 1000
+        for: 2m
+        labels:
+          severity: critical
+          category: kafka
+        annotations:
+          summary: "Consumer Lag crítico"
+          description: "Consumer Group {{ $labels.consumergroup }} possui {{ $value }} mensagens pendentes no tópico {{ $labels.topic }}."
+
+      - alert: KafkaUnderReplicatedPartitions
+        expr: |
+          kafka_topic_partition_under_replicated_partition{job="kafka-exporter"} > 0
+        for: 2m
+        labels:
+          severity: critical
+          category: kafka
+        annotations:
+          summary: "Partição com replicação insuficiente"
+          description: "Partição {{ $labels.partition }} do tópico {{ $labels.topic }} apresenta replicação insuficiente."
+
+      - alert: KafkaPartitionWithoutLeader
+        expr: |
+          kafka_topic_partitions{job="kafka-exporter"}
+          > on (job, instance, topic)
+          (
+            count by (job, instance, topic) (
+              kafka_topic_partition_leader{job="kafka-exporter"} >= 0
+            )
+            or on (job, instance, topic)
+            (
+              0 * kafka_topic_partitions{job="kafka-exporter"}
+            )
+          )
+        for: 1m
+        labels:
+          severity: critical
+          category: kafka
+        annotations:
+          summary: "Partição Kafka sem líder reportado"
+          description: "Uma ou mais partições do tópico {{ $labels.topic }} não possuem líder reportado pelo Exporter."

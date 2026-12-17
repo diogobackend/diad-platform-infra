@@ -14,6 +14,7 @@ alerting:
 
 rule_files:
   - "/etc/prometheus/rules/application-alerts.yml"
+  - "/etc/prometheus/rules/kafka-alerts.yml"
 
 scrape_configs:
   - job_name: prometheus
