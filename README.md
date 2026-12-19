@@ -1,6 +1,8 @@
 # DIAD Platform Infra
 
 Doc do projeto: https://github.com/diogobackend/diad-simulation-platform
+
+
 Repositório responsável pela infraestrutura compartilhada da **Dia D Simulation Platform**, centralizando os componentes necessários para execução, comunicação, observabilidade, monitoramento e escalabilidade dos microservices.
 
 ---
