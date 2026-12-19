@@ -267,6 +267,34 @@ services:
       start_period: 60s
     networks:
       - diad-network
+  
+  rabbitmq-init:
+    image: curlimages/curl:8.17.0
+    container_name: diad-rabbitmq-init
+    restart: "no"
+    env_file:
+      - ./secrets/rabbitmq.env
+    volumes:
+      - ./messaging/rabbitmq/definitions.json:/definitions.json:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        curl --fail-with-body --silent --show-error \
+          --retry 5 \
+          --retry-connrefused \
+          --retry-delay 2 \
+          --user "$${RABBITMQ_DEFAULT_USER}:$${RABBITMQ_DEFAULT_PASS}" \
+          --header "Content-Type: application/json" \
+          --request POST \
+          --data-binary @/definitions.json \
+          http://rabbitmq:15672/api/definitions
+
+        echo "RabbitMQ definitions imported successfully."
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - diad-network
 
 networks:
   diad-network:
