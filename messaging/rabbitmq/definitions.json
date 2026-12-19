@@ -13,11 +13,29 @@
       "auto_delete": false,
       "internal": false,
       "arguments": {}
+    },
+    {
+      "name": "diad.test.dlx",
+      "vhost": "diad",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
     }
   ],
   "queues": [
     {
       "name": "diad.test.queue",
+      "vhost": "diad",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "diad.test.dlq",
       "vhost": "diad",
       "durable": true,
       "auto_delete": false,
@@ -34,6 +52,30 @@
       "destination_type": "queue",
       "routing_key": "diad.test.event",
       "arguments": {}
+    },
+    {
+      "source": "diad.test.dlx",
+      "vhost": "diad",
+      "destination": "diad.test.dlq",
+      "destination_type": "queue",
+      "routing_key": "diad.test.dead-letter",
+      "arguments": {}
+    }
+  ],
+  "policies": [
+    {
+      "vhost": "diad",
+      "name": "diad-test-dead-letter-policy",
+      "pattern": "^diad\\.test\\.queue$",
+      "apply-to": "queues",
+      "definition": {
+        "dead-letter-exchange": "diad.test.dlx",
+        "dead-letter-routing-key": "diad.test.dead-letter",
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish",
+        "max-length": 10000
+      },
+      "priority": 0
     }
   ]
 }

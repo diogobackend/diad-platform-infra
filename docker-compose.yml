@@ -255,6 +255,7 @@ services:
       - ./secrets/rabbitmq.env
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./messaging/rabbitmq/enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
     ports:
       - "127.0.0.1:5672:5672"
       - "127.0.0.1:15672:15672"
