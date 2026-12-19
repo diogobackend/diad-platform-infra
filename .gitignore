@@ -22,3 +22,5 @@ secrets/
 
 # Local Docker Compose configuration
 docker-compose.override.yml
+
+/secrets/rabbitmq.env
