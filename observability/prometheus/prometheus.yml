@@ -32,3 +32,19 @@ scrape_configs:
   - job_name: kafka-exporter
     static_configs:
       - targets: ["kafka-exporter:9308"]
+
+  - job_name: rabbitmq
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["rabbitmq:15692"]
+
+  - job_name: rabbitmq-queues
+    metrics_path: /metrics/detailed
+    params:
+      vhost: ["diad"]
+      family:
+        - queue_coarse_metrics
+        - queue_consumer_count
+        - queue_delivery_metrics
+    static_configs:
+      - targets: ["rabbitmq:15692"]
