@@ -1,0 +1,39 @@
+{
+  "vhosts": [
+    {
+      "name": "diad"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "diad.test.exchange",
+      "vhost": "diad",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "diad.test.queue",
+      "vhost": "diad",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "diad.test.exchange",
+      "vhost": "diad",
+      "destination": "diad.test.queue",
+      "destination_type": "queue",
+      "routing_key": "diad.test.event",
+      "arguments": {}
+    }
+  ]
+}
