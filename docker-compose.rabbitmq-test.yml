@@ -1,0 +1,16 @@
+services:
+  rabbitmq:
+    container_name: diad-rabbitmq-bootstrap-test
+    hostname: diad-rabbitmq-bootstrap-test
+    ports: !reset []
+
+  rabbitmq-init:
+    container_name: diad-rabbitmq-bootstrap-test-init
+
+networks:
+  diad-network:
+    name: diad-rabbitmq-bootstrap-test-network
+
+volumes:
+  rabbitmq-data:
+    name: diad-rabbitmq-bootstrap-test-data
