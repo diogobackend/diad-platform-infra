@@ -189,7 +189,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "count(rabbitmq_detailed_queue_messages{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"})",
+          "expr": "count(rabbitmq_detailed_queue_messages{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`})",
           "instant": true,
           "range": false
         }
@@ -255,7 +255,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rabbitmq_detailed_queue_consumers{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"})",
+          "expr": "sum(rabbitmq_detailed_queue_consumers{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`})",
           "instant": true,
           "range": false
         }
@@ -288,7 +288,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rabbitmq_detailed_queue_messages_ready{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"})",
+          "expr": "sum(rabbitmq_detailed_queue_messages_ready{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`})",
           "instant": true,
           "range": false
         }
@@ -321,7 +321,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rabbitmq_detailed_queue_messages_unacked{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"})",
+          "expr": "sum(rabbitmq_detailed_queue_messages_unacked{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`})",
           "instant": true,
           "range": false
         }
@@ -398,7 +398,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rabbitmq_detailed_queue_messages{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}",
+          "expr": "rabbitmq_detailed_queue_messages{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}}"
@@ -429,7 +429,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rabbitmq_detailed_queue_messages_ready{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}",
+          "expr": "rabbitmq_detailed_queue_messages_ready{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}}"
@@ -460,7 +460,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rabbitmq_detailed_queue_messages_unacked{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}",
+          "expr": "rabbitmq_detailed_queue_messages_unacked{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}}"
@@ -491,7 +491,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rabbitmq_detailed_queue_consumers{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}",
+          "expr": "rabbitmq_detailed_queue_consumers{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}}"
@@ -552,7 +552,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(rabbitmq_detailed_queue_messages_acked_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}[5m])",
+          "expr": "rate(rabbitmq_detailed_queue_messages_acked_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}[5m])",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}}"
@@ -582,7 +582,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(rabbitmq_detailed_queue_messages_redelivered_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}[5m])",
+          "expr": "rate(rabbitmq_detailed_queue_messages_redelivered_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}[5m])",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}}"
@@ -612,28 +612,28 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "rate(rabbitmq_detailed_queue_messages_delivered_ack_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}[5m])",
+          "expr": "rate(rabbitmq_detailed_queue_messages_delivered_ack_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}[5m])",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}} - Push manual ack"
         },
         {
           "refId": "B",
-          "expr": "rate(rabbitmq_detailed_queue_messages_delivered_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}[5m])",
+          "expr": "rate(rabbitmq_detailed_queue_messages_delivered_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}[5m])",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}} - Push auto ack"
         },
         {
           "refId": "C",
-          "expr": "rate(rabbitmq_detailed_queue_get_ack_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}[5m])",
+          "expr": "rate(rabbitmq_detailed_queue_get_ack_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}[5m])",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}} - Get manual ack"
         },
         {
           "refId": "D",
-          "expr": "rate(rabbitmq_detailed_queue_get_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~\"${queue:regex}\"}[5m])",
+          "expr": "rate(rabbitmq_detailed_queue_get_total{job=\"rabbitmq-queues\",vhost=\"diad\",queue=~`${queue:regex}`}[5m])",
           "instant": false,
           "range": true,
           "legendFormat": "{{queue}} - Get auto ack"

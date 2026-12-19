@@ -1,0 +1,104 @@
+groups:
+  - name: diad-rabbitmq-alerts
+    interval: 15s
+
+    rules:
+      - alert: RabbitMQHighQueueBacklog
+        expr: |
+          (rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues", queue!~".*[._-]dlq"} >= 100)
+          and
+          (rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues", queue!~".*[._-]dlq"} < 1000)
+        for: 5m
+        labels:
+          severity: warning
+          category: rabbitmq
+        annotations:
+          summary: "Acúmulo de mensagens"
+          description: "Fila {{ $labels.queue }} possui {{ $value }} mensagens pendentes."
+
+      - alert: RabbitMQCriticalQueueBacklog
+        expr: |
+          rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues", queue!~".*[._-]dlq"} >= 1000
+        for: 2m
+        labels:
+          severity: critical
+          category: rabbitmq
+        annotations:
+          summary: "Acúmulo crítico de mensagens"
+          description: "Fila {{ $labels.queue }} possui {{ $value }} mensagens pendentes."
+
+      - alert: RabbitMQQueueWithoutConsumers
+        expr: |
+          (rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues", queue!~".*[._-]dlq"} > 0)
+          and
+          (rabbitmq_detailed_queue_consumers{job="rabbitmq-queues", queue!~".*[._-]dlq"} == 0)
+        for: 2m
+        labels:
+          severity: critical
+          category: rabbitmq
+        annotations:
+          summary: "Fila sem consumidores"
+          description: "Fila {{ $labels.queue }} possui mensagens pendentes e nenhum consumidor ativo."
+
+      - alert: RabbitMQDeadLetterMessages
+        expr: |
+          rabbitmq_detailed_queue_messages{job="rabbitmq-queues", queue=~".*[._-]dlq"} > 0
+        for: 1m
+        labels:
+          severity: critical
+          category: rabbitmq
+        annotations:
+          summary: "Mensagens na Dead Letter Queue"
+          description: "DLQ {{ $labels.queue }} possui {{ $value }} mensagens aguardando tratamento."
+
+      - alert: RabbitMQHighUnacknowledgedMessages
+        expr: |
+          rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues"} >= 100
+        for: 5m
+        labels:
+          severity: warning
+          category: rabbitmq
+        annotations:
+          summary: "Mensagens não confirmadas"
+          description: "Fila {{ $labels.queue }} possui {{ $value }} mensagens sem confirmação."
+
+      - alert: RabbitMQHighMemoryUsage
+        expr: |
+          (
+            rabbitmq_process_resident_memory_bytes{job="rabbitmq"}
+            /
+            rabbitmq_resident_memory_limit_bytes{job="rabbitmq"}
+          ) >= 0.8
+        for: 2m
+        labels:
+          severity: warning
+          category: rabbitmq
+        annotations:
+          summary: "Consumo elevado de memória"
+          description: "RabbitMQ atingiu pelo menos 80% do limite de memória configurado."
+
+      - alert: RabbitMQCriticalMemoryUsage
+        expr: |
+          rabbitmq_process_resident_memory_bytes{job="rabbitmq"}
+          >=
+          rabbitmq_resident_memory_limit_bytes{job="rabbitmq"}
+        for: 1m
+        labels:
+          severity: critical
+          category: rabbitmq
+        annotations:
+          summary: "Consumo crítico de memória"
+          description: "RabbitMQ atingiu o limite de memória configurado."
+
+      - alert: RabbitMQLowDiskSpace
+        expr: |
+          rabbitmq_disk_space_available_bytes{job="rabbitmq"}
+          <=
+          rabbitmq_disk_space_available_limit_bytes{job="rabbitmq"}
+        for: 1m
+        labels:
+          severity: critical
+          category: rabbitmq
+        annotations:
+          summary: "Espaço em disco crítico"
+          description: "RabbitMQ atingiu o limite mínimo de espaço livre em disco."

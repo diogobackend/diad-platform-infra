@@ -19,6 +19,23 @@ inhibit_rules:
     target_matchers:
       - 'alertname="ApplicationTelemetryMissing"'
 
+  - source_matchers:
+      - 'alertname="MonitoringTargetDown"'
+      - 'job="rabbitmq"'
+    target_matchers:
+      - 'alertname="MonitoringTargetDown"'
+      - 'job="rabbitmq-queues"'
+    equal:
+      - instance
+
+  - source_matchers:
+      - 'alertname="RabbitMQCriticalMemoryUsage"'
+    target_matchers:
+      - 'alertname="RabbitMQHighMemoryUsage"'
+    equal:
+      - job
+      - instance
+
 receivers:
   - name: telegram
     telegram_configs:
@@ -26,13 +43,17 @@ receivers:
         chat_id: 8036840538
         send_resolved: true
         parse_mode: HTML
-        
+
         message: |
           {{ range .Alerts -}}
 
           {{ $dashboard := "diad-overview" -}}
 
-          {{ if eq .Labels.category "http" -}}
+          {{ if or (eq .Labels.category "kafka") (eq .Labels.job "kafka-exporter") -}}
+            {{ $dashboard = "diad-kafka" -}}
+          {{ else if or (eq .Labels.category "rabbitmq") (eq .Labels.job "rabbitmq") (eq .Labels.job "rabbitmq-queues") -}}
+            {{ $dashboard = "diad-rabbitmq" -}}
+          {{ else if eq .Labels.category "http" -}}
             {{ $dashboard = "diad-http" -}}
           {{ else if eq .Labels.category "jvm" -}}
             {{ $dashboard = "diad-jvm" -}}
@@ -57,8 +78,26 @@ receivers:
 
           {{ $grafanaURL := printf "http://localhost:3000/d/%s?orgId=1&from=%d&to=%s" $dashboard $from $to -}}
 
-          {{ if .Labels.application -}}
+          {{ if eq $dashboard "diad-kafka" -}}
+
+            {{ if .Labels.topic -}}
+              {{ $grafanaURL = printf "%s&var-topic=%s" $grafanaURL (.Labels.topic | urlquery) -}}
+            {{ end -}}
+
+            {{ if .Labels.consumergroup -}}
+              {{ $grafanaURL = printf "%s&var-consumergroup=%s" $grafanaURL (.Labels.consumergroup | urlquery) -}}
+            {{ end -}}
+
+          {{ else if eq $dashboard "diad-rabbitmq" -}}
+
+            {{ if .Labels.queue -}}
+              {{ $grafanaURL = printf "%s&var-queue=%s" $grafanaURL (.Labels.queue | urlquery) -}}
+            {{ end -}}
+
+          {{ else if .Labels.application -}}
+
             {{ $grafanaURL = printf "%s&var-application=%s" $grafanaURL (.Labels.application | urlquery) -}}
+
           {{ end -}}
 
           {{ if .Annotations.panel_id -}}
@@ -84,8 +123,18 @@ receivers:
           {{ else }}
           <b>Aplicação:</b> {{ if .Labels.application }}{{ .Labels.application | html }}{{ else if .Labels.service }}{{ .Labels.service | html }}{{ else }}Infraestrutura{{ end }}
 
-          <b>Componente:</b> {{ if .Labels.component }}{{ .Labels.component | html }}{{ else if .Labels.pool }}{{ .Labels.pool | html }}{{ else if .Labels.application }}{{ .Labels.application | html }}{{ else if .Labels.job }}{{ .Labels.job | html }}{{ else if .Labels.instance }}{{ .Labels.instance | html }}{{ else }}Não identificado{{ end }}
-
+          <b>Componente:</b> {{ if .Labels.component }}{{ .Labels.component | html }}{{ else if .Labels.pool }}{{ .Labels.pool | html }}{{ else if .Labels.application }}{{ .Labels.application | html }}{{ else if .Labels.job }}{{ .Labels.job | html }}{{ else if .Labels.service }}{{ .Labels.service | html }}{{ else if .Labels.instance }}{{ .Labels.instance | html }}{{ else }}Não identificado{{ end }}
+          {{ if .Labels.topic }}
+          <b>Tópico:</b> {{ .Labels.topic | html }}
+          {{ end }}{{ if .Labels.consumergroup }}
+          <b>Consumer Group:</b> {{ .Labels.consumergroup | html }}
+          {{ end }}{{ if .Labels.queue }}
+          <b>Fila:</b> {{ .Labels.queue | html }}
+          {{ end }}{{ if .Labels.vhost }}
+          <b>Virtual Host:</b> {{ .Labels.vhost | html }}
+          {{ end }}{{ if .Labels.partition }}
+          <b>Partição:</b> {{ .Labels.partition | html }}
+          {{ end }}
           <b>Problema:</b> {{ if .Annotations.description }}{{ .Annotations.description | html }}{{ else if .Annotations.summary }}{{ .Annotations.summary | html }}{{ else }}{{ .Labels.alertname | html }}{{ end }}
           {{ end }}
           <b>Horário:</b> {{ if eq .Status "resolved" }}{{ .EndsAt | tz "America/Sao_Paulo" | date "02/01/2006 às 15:04" }}{{ else }}{{ .StartsAt | tz "America/Sao_Paulo" | date "02/01/2006 às 15:04" }}{{ end }}
