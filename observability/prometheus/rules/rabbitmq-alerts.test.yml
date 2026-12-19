@@ -1,0 +1,246 @@
+# Testes sintéticos: estado normal, espera do for, disparo e recuperação.
+rule_files:
+- rabbitmq-alerts.yml
+evaluation_interval: 15s
+tests:
+- interval: 15s
+  input_series:
+  - series: rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.warning.queue"}
+    values: 0 100+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_consumers{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.warning.queue"}
+    values: 1+0x28
+  - series: rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.warning.queue"}
+    values: 0 0+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.warning.queue"}
+    values: 0 100+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.critical.queue"}
+    values: 0 1000+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_consumers{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.critical.queue"}
+    values: 1+0x28
+  - series: rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.critical.queue"}
+    values: 0 0+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.critical.queue"}
+    values: 0 1000+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.no-consumers.queue"}
+    values: 0 1+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_consumers{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.no-consumers.queue"}
+    values: 0+0x28
+  - series: rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.no-consumers.queue"}
+    values: 0 0+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.no-consumers.queue"}
+    values: 0 1+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.unacked.queue"}
+    values: 0 0+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_consumers{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.unacked.queue"}
+    values: 1+0x28
+  - series: rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.unacked.queue"}
+    values: 0 100+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.unacked.queue"}
+    values: 0 100+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.dlq"}
+    values: 0 1000+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_consumers{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.dlq"}
+    values: 0+0x28
+  - series: rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.dlq"}
+    values: 0 0+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.dlq"}
+    values: 0 1000+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages_ready{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.normal.queue"}
+    values: 0 99+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_consumers{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.normal.queue"}
+    values: 1+0x28
+  - series: rabbitmq_detailed_queue_messages_unacked{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.normal.queue"}
+    values: 0 99+0x23 0+0x4
+  - series: rabbitmq_detailed_queue_messages{job="rabbitmq-queues",instance="rabbitmq:15692",vhost="diad",queue="diad.test.normal.queue"}
+    values: 0 198+0x23 0+0x4
+  - series: rabbitmq_process_resident_memory_bytes{job="rabbitmq",instance="rabbitmq:15692"}
+    values: 50 80+0x23 50+0x4
+  - series: rabbitmq_resident_memory_limit_bytes{job="rabbitmq",instance="rabbitmq:15692"}
+    values: 100+0x28
+  - series: rabbitmq_process_resident_memory_bytes{job="rabbitmq",instance="rabbitmq-critical:15692"}
+    values: 50 100+0x23 50+0x4
+  - series: rabbitmq_resident_memory_limit_bytes{job="rabbitmq",instance="rabbitmq-critical:15692"}
+    values: 100+0x28
+  - series: rabbitmq_disk_space_available_bytes{job="rabbitmq",instance="rabbitmq:15692"}
+    values: 1000 100+0x23 1000+0x4
+  - series: rabbitmq_disk_space_available_limit_bytes{job="rabbitmq",instance="rabbitmq:15692"}
+    values: 100+0x28
+  alert_rule_test:
+  - eval_time: 0m
+    alertname: RabbitMQHighQueueBacklog
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQHighQueueBacklog
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQHighQueueBacklog
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq-queues
+        instance: rabbitmq:15692
+        vhost: diad
+        queue: diad.test.warning.queue
+        severity: warning
+        category: rabbitmq
+      exp_annotations:
+        summary: Acúmulo de mensagens
+        description: Fila diad.test.warning.queue possui 100 mensagens pendentes.
+  - eval_time: 6m30s
+    alertname: RabbitMQHighQueueBacklog
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQCriticalQueueBacklog
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQCriticalQueueBacklog
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQCriticalQueueBacklog
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq-queues
+        instance: rabbitmq:15692
+        vhost: diad
+        queue: diad.test.critical.queue
+        severity: critical
+        category: rabbitmq
+      exp_annotations:
+        summary: Acúmulo crítico de mensagens
+        description: Fila diad.test.critical.queue possui 1000 mensagens pendentes.
+  - eval_time: 6m30s
+    alertname: RabbitMQCriticalQueueBacklog
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQQueueWithoutConsumers
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQQueueWithoutConsumers
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQQueueWithoutConsumers
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq-queues
+        instance: rabbitmq:15692
+        vhost: diad
+        queue: diad.test.no-consumers.queue
+        severity: critical
+        category: rabbitmq
+      exp_annotations:
+        summary: Fila sem consumidores
+        description: Fila diad.test.no-consumers.queue possui mensagens pendentes e nenhum consumidor ativo.
+  - eval_time: 6m30s
+    alertname: RabbitMQQueueWithoutConsumers
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQDeadLetterMessages
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQDeadLetterMessages
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQDeadLetterMessages
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq-queues
+        instance: rabbitmq:15692
+        vhost: diad
+        queue: diad.test.dlq
+        severity: critical
+        category: rabbitmq
+      exp_annotations:
+        summary: Mensagens na Dead Letter Queue
+        description: DLQ diad.test.dlq possui 1000 mensagens aguardando tratamento.
+  - eval_time: 6m30s
+    alertname: RabbitMQDeadLetterMessages
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQHighUnacknowledgedMessages
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQHighUnacknowledgedMessages
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQHighUnacknowledgedMessages
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq-queues
+        instance: rabbitmq:15692
+        vhost: diad
+        queue: diad.test.unacked.queue
+        severity: warning
+        category: rabbitmq
+      exp_annotations:
+        summary: Mensagens não confirmadas
+        description: Fila diad.test.unacked.queue possui 100 mensagens sem confirmação.
+  - eval_time: 6m30s
+    alertname: RabbitMQHighUnacknowledgedMessages
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQHighMemoryUsage
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQHighMemoryUsage
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQHighMemoryUsage
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq
+        instance: rabbitmq:15692
+        severity: warning
+        category: rabbitmq
+      exp_annotations:
+        summary: Consumo elevado de memória
+        description: RabbitMQ atingiu pelo menos 80% do limite de memória configurado.
+    - exp_labels:
+        job: rabbitmq
+        instance: rabbitmq-critical:15692
+        severity: warning
+        category: rabbitmq
+      exp_annotations:
+        summary: Consumo elevado de memória
+        description: RabbitMQ atingiu pelo menos 80% do limite de memória configurado.
+  - eval_time: 6m30s
+    alertname: RabbitMQHighMemoryUsage
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQCriticalMemoryUsage
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQCriticalMemoryUsage
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQCriticalMemoryUsage
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq
+        instance: rabbitmq-critical:15692
+        severity: critical
+        category: rabbitmq
+      exp_annotations:
+        summary: Consumo crítico de memória
+        description: RabbitMQ atingiu o limite de memória configurado.
+  - eval_time: 6m30s
+    alertname: RabbitMQCriticalMemoryUsage
+    exp_alerts: []
+  - eval_time: 0m
+    alertname: RabbitMQLowDiskSpace
+    exp_alerts: []
+  - eval_time: 30s
+    alertname: RabbitMQLowDiskSpace
+    exp_alerts: []
+  - eval_time: 5m30s
+    alertname: RabbitMQLowDiskSpace
+    exp_alerts:
+    - exp_labels:
+        job: rabbitmq
+        instance: rabbitmq:15692
+        severity: critical
+        category: rabbitmq
+      exp_annotations:
+        summary: Espaço em disco crítico
+        description: RabbitMQ atingiu o limite mínimo de espaço livre em disco.
+  - eval_time: 6m30s
+    alertname: RabbitMQLowDiskSpace
+    exp_alerts: []
