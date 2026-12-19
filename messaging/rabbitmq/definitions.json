@@ -73,7 +73,11 @@
         "dead-letter-routing-key": "diad.test.dead-letter",
         "dead-letter-strategy": "at-least-once",
         "overflow": "reject-publish",
-        "max-length": 10000
+        "max-length": 10000,
+        "delivery-limit": 3,
+        "delayed-retry-type": "failed",
+        "delayed-retry-min": 10000,
+        "delayed-retry-max": 30000
       },
       "priority": 0
     }
