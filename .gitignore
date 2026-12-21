@@ -24,3 +24,6 @@ secrets/
 docker-compose.override.yml
 
 /secrets/rabbitmq.env
+
+# PostgreSQL credentials
+/databases/postgres/postgres.env
