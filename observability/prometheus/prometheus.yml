@@ -16,6 +16,7 @@ rule_files:
   - "/etc/prometheus/rules/application-alerts.yml"
   - "/etc/prometheus/rules/kafka-alerts.yml"
   - "/etc/prometheus/rules/rabbitmq-alerts.yml"
+  - "/etc/prometheus/rules/postgres-alerts.yml"
 
 scrape_configs:
   - job_name: prometheus
@@ -49,3 +50,7 @@ scrape_configs:
         - queue_delivery_metrics
     static_configs:
       - targets: ["rabbitmq:15692"]
+
+  - job_name: postgres-exporter
+    static_configs:
+      - targets: ["postgres-exporter:9187"]

@@ -1,0 +1,132 @@
+groups:
+  - name: diad-postgres-alerts
+    interval: 15s
+
+    rules:
+      - alert: PostgreSQLUnavailable
+        expr: |
+          pg_up{job="postgres-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: postgres
+        annotations:
+          summary: "PostgreSQL indisponível"
+          description: "Não foi possível estabelecer conexão com o PostgreSQL."
+
+      - alert: PostgreSQLExporterScrapeError
+        expr: |
+          (pg_exporter_last_scrape_error{job="postgres-exporter"} > 0)
+          and on (job, instance)
+          (pg_up{job="postgres-exporter"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+          category: postgres
+        annotations:
+          summary: "Falha na coleta de métricas"
+          description: "PostgreSQL Exporter apresentou erros durante a coleta de métricas."
+
+      - alert: PostgreSQLHighConnectionSaturation
+        expr: |
+          (
+            sum by (job, instance) (
+              pg_stat_database_numbackends{job="postgres-exporter"}
+            )
+            /
+            max by (job, instance) (
+              pg_settings_max_connections{job="postgres-exporter"}
+            )
+          ) >= 0.75
+          and
+          (
+            sum by (job, instance) (
+              pg_stat_database_numbackends{job="postgres-exporter"}
+            )
+            /
+            max by (job, instance) (
+              pg_settings_max_connections{job="postgres-exporter"}
+            )
+          ) < 0.90
+        for: 5m
+        labels:
+          severity: warning
+          category: postgres
+        annotations:
+          summary: "Saturação elevada de conexões"
+          description: "PostgreSQL atingiu pelo menos 75% do limite de conexões."
+
+      - alert: PostgreSQLCriticalConnectionSaturation
+        expr: |
+          (
+            sum by (job, instance) (
+              pg_stat_database_numbackends{job="postgres-exporter"}
+            )
+            /
+            max by (job, instance) (
+              pg_settings_max_connections{job="postgres-exporter"}
+            )
+          ) >= 0.90
+        for: 2m
+        labels:
+          severity: critical
+          category: postgres
+        annotations:
+          summary: "Saturação crítica de conexões"
+          description: "PostgreSQL atingiu pelo menos 90% do limite de conexões."
+
+      - alert: PostgreSQLDeadlocks
+        expr: |
+          increase(
+            pg_stat_database_deadlocks{
+              job="postgres-exporter",
+              datname=~"diad_.+"
+            }[5m]
+          ) > 0
+        for: 0m
+        labels:
+          severity: critical
+          category: postgres
+        annotations:
+          summary: "Deadlock detectado"
+          description: "Deadlock identificado no banco {{ $labels.datname }} nos últimos 5 minutos."
+
+      - alert: PostgreSQLLongRunningTransaction
+        expr: |
+          pg_stat_activity_max_tx_duration{
+            job="postgres-exporter",
+            datname=~"diad_.+",
+            state=~"active|idle in transaction.*"
+          } > 60
+        for: 2m
+        labels:
+          severity: warning
+          category: postgres
+        annotations:
+          summary: "Transação de longa duração"
+          description: "Banco {{ $labels.datname }} possui transação aberta há mais de 60 segundos."
+
+      - alert: PostgreSQLLowCacheHitRatio
+        expr: |
+          (
+            rate(pg_stat_database_blks_hit{job="postgres-exporter",datname=~"diad_.+"}[5m])
+            /
+            (
+              rate(pg_stat_database_blks_hit{job="postgres-exporter",datname=~"diad_.+"}[5m])
+              +
+              rate(pg_stat_database_blks_read{job="postgres-exporter",datname=~"diad_.+"}[5m])
+            )
+          ) < 0.90
+          and
+          (
+            rate(pg_stat_database_blks_hit{job="postgres-exporter",datname=~"diad_.+"}[5m])
+            +
+            rate(pg_stat_database_blks_read{job="postgres-exporter",datname=~"diad_.+"}[5m])
+          ) > 10
+        for: 10m
+        labels:
+          severity: warning
+          category: postgres
+        annotations:
+          summary: "Baixa eficiência do cache"
+          description: "Banco {{ $labels.datname }} apresenta taxa de acertos no cache inferior a 90%."

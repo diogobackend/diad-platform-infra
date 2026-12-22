@@ -1,0 +1,242 @@
+rule_files:
+  - postgres-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # PostgreSQL indisponível
+  - interval: 15s
+    input_series:
+      - series: 'pg_up{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '1 0 0 0 0 0 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: PostgreSQLUnavailable
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: PostgreSQLUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              severity: critical
+              category: postgres
+            exp_annotations:
+              summary: "PostgreSQL indisponível"
+              description: "Não foi possível estabelecer conexão com o PostgreSQL."
+
+      - eval_time: 1m30s
+        alertname: PostgreSQLUnavailable
+        exp_alerts: []
+
+  # Erro na coleta de métricas
+  - interval: 15s
+    input_series:
+      - series: 'pg_up{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '1+0x10'
+
+      - series: 'pg_exporter_last_scrape_error{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '0 1+0x8 0'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PostgreSQLExporterScrapeError
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: PostgreSQLExporterScrapeError
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              severity: warning
+              category: postgres
+            exp_annotations:
+              summary: "Falha na coleta de métricas"
+              description: "PostgreSQL Exporter apresentou erros durante a coleta de métricas."
+
+      - eval_time: 2m30s
+        alertname: PostgreSQLExporterScrapeError
+        exp_alerts: []
+
+  # Saturação elevada de conexões
+  - interval: 15s
+    input_series:
+      - series: 'pg_stat_database_numbackends{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '10 75+0x20 10'
+
+      - series: 'pg_settings_max_connections{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '100+0x22'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PostgreSQLHighConnectionSaturation
+        exp_alerts: []
+
+      - eval_time: 5m15s
+        alertname: PostgreSQLHighConnectionSaturation
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              severity: warning
+              category: postgres
+            exp_annotations:
+              summary: "Saturação elevada de conexões"
+              description: "PostgreSQL atingiu pelo menos 75% do limite de conexões."
+
+      - eval_time: 5m30s
+        alertname: PostgreSQLHighConnectionSaturation
+        exp_alerts: []
+
+      - eval_time: 5m15s
+        alertname: PostgreSQLCriticalConnectionSaturation
+        exp_alerts: []
+
+  # Saturação crítica de conexões
+  - interval: 15s
+    input_series:
+      - series: 'pg_stat_database_numbackends{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '10 90+0x20 10'
+
+      - series: 'pg_settings_max_connections{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '100+0x22'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PostgreSQLCriticalConnectionSaturation
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: PostgreSQLCriticalConnectionSaturation
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              severity: critical
+              category: postgres
+            exp_annotations:
+              summary: "Saturação crítica de conexões"
+              description: "PostgreSQL atingiu pelo menos 90% do limite de conexões."
+
+      - eval_time: 5m15s
+        alertname: PostgreSQLHighConnectionSaturation
+        exp_alerts: []
+
+      - eval_time: 5m30s
+        alertname: PostgreSQLCriticalConnectionSaturation
+        exp_alerts: []
+
+  # Deadlock detectado
+  - interval: 15s
+    input_series:
+      - series: 'pg_stat_database_deadlocks{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '0 1+0x24'
+
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: PostgreSQLDeadlocks
+        exp_alerts: []
+
+      - eval_time: 1m
+        alertname: PostgreSQLDeadlocks
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              datname: diad_auth
+              severity: critical
+              category: postgres
+            exp_annotations:
+              summary: "Deadlock detectado"
+              description: "Deadlock identificado no banco diad_auth nos últimos 5 minutos."
+
+      - eval_time: 6m
+        alertname: PostgreSQLDeadlocks
+        exp_alerts: []
+
+  # Transação de longa duração
+  - interval: 15s
+    input_series:
+      - series: 'pg_stat_activity_max_tx_duration{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth",state="active"}'
+        values: '0 61+0x8 0'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PostgreSQLLongRunningTransaction
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: PostgreSQLLongRunningTransaction
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              datname: diad_auth
+              state: active
+              severity: warning
+              category: postgres
+            exp_annotations:
+              summary: "Transação de longa duração"
+              description: "Banco diad_auth possui transação aberta há mais de 60 segundos."
+
+      - eval_time: 2m30s
+        alertname: PostgreSQLLongRunningTransaction
+        exp_alerts: []
+
+  # Baixa eficiência do cache
+  - interval: 15s
+    input_series:
+      - series: 'pg_stat_database_blks_hit{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '0+120x64'
+
+      - series: 'pg_stat_database_blks_read{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '0+60x64'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: PostgreSQLLowCacheHitRatio
+        exp_alerts: []
+
+      - eval_time: 16m
+        alertname: PostgreSQLLowCacheHitRatio
+        exp_alerts:
+          - exp_labels:
+              job: postgres-exporter
+              instance: postgres-exporter:9187
+              datname: diad_auth
+              severity: warning
+              category: postgres
+            exp_annotations:
+              summary: "Baixa eficiência do cache"
+              description: "Banco diad_auth apresenta taxa de acertos no cache inferior a 90%."
+
+  # Baixa utilização não deve disparar alerta de cache
+  - interval: 15s
+    input_series:
+      - series: 'pg_stat_database_blks_hit{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '0+1x44'
+
+      - series: 'pg_stat_database_blks_read{job="postgres-exporter",instance="postgres-exporter:9187",datname="diad_auth"}'
+        values: '0+1x44'
+
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: PostgreSQLLowCacheHitRatio
+        exp_alerts: []
+
+  # Evitar alerta redundante quando PostgreSQL estiver indisponível
+  - interval: 15s
+    input_series:
+      - series: 'pg_up{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '0+0x12'
+
+      - series: 'pg_exporter_last_scrape_error{job="postgres-exporter",instance="postgres-exporter:9187"}'
+        values: '1+0x12'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: PostgreSQLExporterScrapeError
+        exp_alerts: []
