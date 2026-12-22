@@ -339,6 +339,47 @@ services:
       retries: 5
       start_period: 15s
 
+  redis:
+    image: redis:8.12.2-alpine
+    container_name: diad-redis
+    restart: unless-stopped
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    env_file:
+      - ./secrets/redis.env
+    volumes:
+      - ./cache/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./secrets/redis-users.acl:/run/secrets/redis-users.acl:ro
+      - redis-data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --user \"$${REDIS_USERNAME}\" ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - diad-network
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.99.0-alpine
+    container_name: diad-redis-exporter
+    restart: unless-stopped
+    env_file:
+      - ./secrets/redis-exporter.env
+    ports:
+      - "127.0.0.1:9121:9121"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9121/metrics"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - diad-network
 networks:
   diad-network:
     name: diad-network
@@ -353,3 +394,4 @@ volumes:
   kafka-data:
   rabbitmq-data:
   postgres-data:
+  redis-data:

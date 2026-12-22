@@ -55,6 +55,8 @@ receivers:
             {{ $dashboard = "diad-rabbitmq" -}}
           {{ else if or (eq .Labels.category "postgres") (eq .Labels.job "postgres-exporter") -}}
             {{ $dashboard = "diad-postgres" -}}
+          {{ else if or (eq .Labels.category "redis") (eq .Labels.job "redis-exporter") -}}
+            {{ $dashboard = "diad-redis" -}}
           {{ else if eq .Labels.category "http" -}}
             {{ $dashboard = "diad-http" -}}
           {{ else if eq .Labels.category "jvm" -}}

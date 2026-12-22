@@ -1,0 +1,429 @@
+rule_files:
+  - redis-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  # Redis indisponível
+  - interval: 15s
+    input_series:
+      - series: 'redis_up{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '1 0+0x4 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RedisUnavailable
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: RedisUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: critical
+              category: redis
+            exp_annotations:
+              summary: "Redis indisponível"
+              description: "Não foi possível estabelecer conexão com o Redis."
+
+      - eval_time: 1m30s
+        alertname: RedisUnavailable
+        exp_alerts: []
+
+  # Erro na coleta de métricas
+  - interval: 15s
+    input_series:
+      - series: 'redis_up{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '1+0x10'
+
+      - series: 'redis_exporter_last_scrape_error{job="redis-exporter",instance="redis-exporter:9121",err="test"}'
+        values: '0 1+0x8 0'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: RedisExporterScrapeError
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: RedisExporterScrapeError
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Falha na coleta de métricas"
+              description: "Redis Exporter apresentou erros durante a coleta de métricas."
+
+      - eval_time: 2m30s
+        alertname: RedisExporterScrapeError
+        exp_alerts: []
+
+  # Evitar alerta de coleta redundante quando Redis estiver indisponível
+  - interval: 15s
+    input_series:
+      - series: 'redis_up{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+0x12'
+
+      - series: 'redis_exporter_last_scrape_error{job="redis-exporter",instance="redis-exporter:9121",err="connection refused"}'
+        values: '1+0x12'
+
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: RedisExporterScrapeError
+        exp_alerts: []
+
+  # Alto consumo de memória
+  - interval: 15s
+    input_series:
+      - series: 'redis_memory_used_bytes{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '10 75+0x20 10'
+
+      - series: 'redis_memory_max_bytes{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '100+0x22'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RedisHighMemoryUsage
+        exp_alerts: []
+
+      - eval_time: 5m15s
+        alertname: RedisHighMemoryUsage
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Alto consumo de memória"
+              description: "Redis atingiu pelo menos 75% do limite de memória."
+
+      - eval_time: 5m15s
+        alertname: RedisCriticalMemoryUsage
+        exp_alerts: []
+
+      - eval_time: 5m30s
+        alertname: RedisHighMemoryUsage
+        exp_alerts: []
+
+  # Consumo crítico de memória
+  - interval: 15s
+    input_series:
+      - series: 'redis_memory_used_bytes{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '10 90+0x20 10'
+
+      - series: 'redis_memory_max_bytes{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '100+0x22'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: RedisCriticalMemoryUsage
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: RedisCriticalMemoryUsage
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: critical
+              category: redis
+            exp_annotations:
+              summary: "Consumo crítico de memória"
+              description: "Redis atingiu pelo menos 90% do limite de memória."
+
+      - eval_time: 5m15s
+        alertname: RedisHighMemoryUsage
+        exp_alerts: []
+
+      - eval_time: 5m30s
+        alertname: RedisCriticalMemoryUsage
+        exp_alerts: []
+
+  # Redis sem limite de memória configurado
+  - interval: 15s
+    input_series:
+      - series: 'redis_memory_used_bytes{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '100+0x24'
+
+      - series: 'redis_memory_max_bytes{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+0x24'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: RedisHighMemoryUsage
+        exp_alerts: []
+
+      - eval_time: 6m
+        alertname: RedisCriticalMemoryUsage
+        exp_alerts: []
+
+  # Baixa eficiência do cache com tráfego suficiente
+  - interval: 15s
+    input_series:
+      - series: 'redis_keyspace_hits_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+120x64'
+
+      - series: 'redis_keyspace_misses_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+120x64'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RedisLowCacheHitRatio
+        exp_alerts: []
+
+      - eval_time: 16m
+        alertname: RedisLowCacheHitRatio
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Baixa eficiência do cache"
+              description: "Redis apresenta taxa de acertos no cache inferior a 80%."
+
+  # Baixa utilização não deve disparar alerta de cache
+  - interval: 15s
+    input_series:
+      - series: 'redis_keyspace_hits_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+1x64'
+
+      - series: 'redis_keyspace_misses_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+1x64'
+
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: RedisLowCacheHitRatio
+        exp_alerts: []
+
+  # Cache com taxa de acertos saudável
+  - interval: 15s
+    input_series:
+      - series: 'redis_keyspace_hits_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+270x64'
+
+      - series: 'redis_keyspace_misses_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+30x64'
+
+    alert_rule_test:
+      - eval_time: 16m
+        alertname: RedisLowCacheHitRatio
+        exp_alerts: []
+
+  # Taxa elevada de eviction
+  - interval: 15s
+    input_series:
+      - series: 'redis_evicted_keys_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0+30x40'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: RedisHighEvictionRate
+        exp_alerts: []
+
+      - eval_time: 10m
+        alertname: RedisHighEvictionRate
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Taxa elevada de eviction"
+              description: "Redis está removendo mais de uma chave por segundo por pressão de memória."
+
+  # Clientes bloqueados
+  - interval: 15s
+    input_series:
+      - series: 'redis_blocked_clients{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0 1+0x20 0'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: RedisBlockedClients
+        exp_alerts: []
+
+      - eval_time: 5m15s
+        alertname: RedisBlockedClients
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Clientes bloqueados"
+              description: "Redis apresenta clientes bloqueados de forma persistente."
+
+      - eval_time: 5m30s
+        alertname: RedisBlockedClients
+        exp_alerts: []
+
+  # Conexões rejeitadas
+  - interval: 15s
+    input_series:
+      - series: 'redis_rejected_connections_total{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '0 1+0x24'
+
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: RedisRejectedConnections
+        exp_alerts: []
+
+      - eval_time: 1m
+        alertname: RedisRejectedConnections
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Conexões rejeitadas"
+              description: "Redis rejeitou conexões nos últimos 5 minutos."
+
+      - eval_time: 6m
+        alertname: RedisRejectedConnections
+        exp_alerts: []
+
+  # Falha na gravação AOF
+  - interval: 15s
+    input_series:
+      - series: 'redis_aof_enabled{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '1+0x6'
+
+      - series: 'redis_aof_last_write_status{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '1 0+0x4 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RedisAofPersistenceFailure
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: RedisAofPersistenceFailure
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: critical
+              category: redis
+            exp_annotations:
+              summary: "Falha na persistência AOF"
+              description: "A persistência AOF do Redis está desabilitada ou apresentou falha de gravação."
+
+      - eval_time: 1m30s
+        alertname: RedisAofPersistenceFailure
+        exp_alerts: []
+
+  # Persistência AOF desabilitada
+  - interval: 15s
+    input_series:
+      - series: 'redis_aof_enabled{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '1 0+0x4 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RedisAofPersistenceFailure
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: RedisAofPersistenceFailure
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: critical
+              category: redis
+            exp_annotations:
+              summary: "Falha na persistência AOF"
+              description: "A persistência AOF do Redis está desabilitada ou apresentou falha de gravação."
+
+      - eval_time: 1m30s
+        alertname: RedisAofPersistenceFailure
+        exp_alerts: []
+
+  # Falha na persistência RDB
+  - interval: 15s
+    input_series:
+      - series: 'redis_rdb_last_bgsave_status{job="redis-exporter",instance="redis-exporter:9121"}'
+        values: '1 0+0x4 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RedisRdbPersistenceFailure
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: RedisRdbPersistenceFailure
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: critical
+              category: redis
+            exp_annotations:
+              summary: "Falha na persistência RDB"
+              description: "O último snapshot RDB do Redis apresentou falha."
+
+      - eval_time: 1m30s
+        alertname: RedisRdbPersistenceFailure
+        exp_alerts: []
+
+  # Alta latência P99 com tráfego suficiente
+  - interval: 15s
+    input_series:
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="1000"}'
+        values: '0+30x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="20000"}'
+        values: '0+300x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="+Inf"}'
+        values: '0+300x40'
+
+      - series: 'redis_commands_latencies_usec_count{job="redis-exporter",instance="redis-exporter:9121",cmd="get"}'
+        values: '0+300x40'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: RedisHighCommandLatency
+        exp_alerts: []
+
+      - eval_time: 10m
+        alertname: RedisHighCommandLatency
+        exp_alerts:
+          - exp_labels:
+              job: redis-exporter
+              instance: redis-exporter:9121
+              severity: warning
+              category: redis
+            exp_annotations:
+              summary: "Alta latência de comandos"
+              description: "A latência P99 dos comandos Redis está acima de 10 milissegundos."
+
+  # Alta latência com baixo tráfego não deve disparar alerta
+  - interval: 15s
+    input_series:
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="1000"}'
+        values: '0+1x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="20000"}'
+        values: '0+15x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="+Inf"}'
+        values: '0+15x40'
+
+      - series: 'redis_commands_latencies_usec_count{job="redis-exporter",instance="redis-exporter:9121",cmd="get"}'
+        values: '0+15x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RedisHighCommandLatency
+        exp_alerts: []

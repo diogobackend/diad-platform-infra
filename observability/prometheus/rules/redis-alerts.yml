@@ -1,0 +1,174 @@
+groups:
+  - name: diad-redis-alerts
+    interval: 15s
+
+    rules:
+      - alert: RedisUnavailable
+        expr: |
+          redis_up{job="redis-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: redis
+        annotations:
+          summary: "Redis indisponível"
+          description: "Não foi possível estabelecer conexão com o Redis."
+
+      - alert: RedisExporterScrapeError
+        expr: |
+          (
+            max by (job, instance) (
+              redis_exporter_last_scrape_error{job="redis-exporter"}
+            ) > 0
+          )
+          and on (job, instance)
+          (redis_up{job="redis-exporter"} == 1)
+        for: 2m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Falha na coleta de métricas"
+          description: "Redis Exporter apresentou erros durante a coleta de métricas."
+
+      - alert: RedisHighMemoryUsage
+        expr: |
+          (
+            redis_memory_used_bytes{job="redis-exporter"}
+            /
+            (redis_memory_max_bytes{job="redis-exporter"} > 0)
+          ) >= 0.75
+          and
+          (
+            redis_memory_used_bytes{job="redis-exporter"}
+            /
+            (redis_memory_max_bytes{job="redis-exporter"} > 0)
+          ) < 0.90
+        for: 5m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Alto consumo de memória"
+          description: "Redis atingiu pelo menos 75% do limite de memória."
+
+      - alert: RedisCriticalMemoryUsage
+        expr: |
+          (
+            redis_memory_used_bytes{job="redis-exporter"}
+            /
+            (redis_memory_max_bytes{job="redis-exporter"} > 0)
+          ) >= 0.90
+        for: 2m
+        labels:
+          severity: critical
+          category: redis
+        annotations:
+          summary: "Consumo crítico de memória"
+          description: "Redis atingiu pelo menos 90% do limite de memória."
+
+      - alert: RedisLowCacheHitRatio
+        expr: |
+          (
+            rate(redis_keyspace_hits_total{job="redis-exporter"}[5m])
+            /
+            (
+              rate(redis_keyspace_hits_total{job="redis-exporter"}[5m])
+              +
+              rate(redis_keyspace_misses_total{job="redis-exporter"}[5m])
+            )
+          ) < 0.80
+          and
+          (
+            rate(redis_keyspace_hits_total{job="redis-exporter"}[5m])
+            +
+            rate(redis_keyspace_misses_total{job="redis-exporter"}[5m])
+          ) > 10
+        for: 10m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Baixa eficiência do cache"
+          description: "Redis apresenta taxa de acertos no cache inferior a 80%."
+
+      - alert: RedisHighEvictionRate
+        expr: |
+          rate(redis_evicted_keys_total{job="redis-exporter"}[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Taxa elevada de eviction"
+          description: "Redis está removendo mais de uma chave por segundo por pressão de memória."
+
+      - alert: RedisBlockedClients
+        expr: |
+          redis_blocked_clients{job="redis-exporter"} > 0
+        for: 5m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Clientes bloqueados"
+          description: "Redis apresenta clientes bloqueados de forma persistente."
+
+      - alert: RedisRejectedConnections
+        expr: |
+          increase(redis_rejected_connections_total{job="redis-exporter"}[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Conexões rejeitadas"
+          description: "Redis rejeitou conexões nos últimos 5 minutos."
+
+      - alert: RedisAofPersistenceFailure
+        expr: |
+          (redis_aof_last_write_status{job="redis-exporter"} == 0)
+          or
+          (redis_aof_enabled{job="redis-exporter"} == 0)
+        for: 1m
+        labels:
+          severity: critical
+          category: redis
+        annotations:
+          summary: "Falha na persistência AOF"
+          description: "A persistência AOF do Redis está desabilitada ou apresentou falha de gravação."
+
+      - alert: RedisRdbPersistenceFailure
+        expr: |
+          redis_rdb_last_bgsave_status{job="redis-exporter"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: redis
+        annotations:
+          summary: "Falha na persistência RDB"
+          description: "O último snapshot RDB do Redis apresentou falha."
+
+      - alert: RedisHighCommandLatency
+        expr: |
+          (
+            histogram_quantile(
+              0.99,
+              sum by (job, instance, le) (
+                rate(redis_commands_latencies_usec_bucket{job="redis-exporter"}[5m])
+              )
+            ) > 10000
+          )
+          and on (job, instance)
+          (
+            sum by (job, instance) (
+              rate(redis_commands_latencies_usec_count{job="redis-exporter"}[5m])
+            ) > 10
+          )
+        for: 5m
+        labels:
+          severity: warning
+          category: redis
+        annotations:
+          summary: "Alta latência de comandos"
+          description: "A latência P99 dos comandos Redis está acima de 10 milissegundos."

@@ -1,0 +1,4 @@
+user default reset off
+user diad_admin on >CHANGE_ME_ADMIN ~* &* +@all
+user diad_cache on >CHANGE_ME_CACHE ~diad:* +@connection +get +set +mget +mset +del +unlink +exists +expire +pexpire +ttl +pttl +persist +getex +setex +psetex +incr +incrby +decr +decrby
+user diad_monitor on >CHANGE_ME_MONITOR +@connection +info +config|get +slowlog|get +slowlog|len +latency|latest +latency|history +latency|histogram +client|list +command|info +memory|stats +cluster|info

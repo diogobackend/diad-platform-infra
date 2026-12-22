@@ -1,0 +1,621 @@
+{
+  "uid": "diad-redis",
+  "title": "DIAD - Redis Monitoring",
+  "description": "Redis availability, memory, cache efficiency, connections, commands, persistence and performance.",
+  "tags": ["diad", "redis", "cache"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "15s",
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Redis Status",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0},
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "DOWN", "color": "red"},
+                "1": {"text": "UP", "color": "green"}
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "green", "value": 1}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_up{job=\"redis-exporter\"}",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Exporter Status",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0},
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "DOWN", "color": "red"},
+                "1": {"text": "UP", "color": "green"}
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "green", "value": 1}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"redis-exporter\"}",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Memory Used",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0},
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "decimals": 2
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_memory_used_bytes{job=\"redis-exporter\"}",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Connected Clients",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0},
+      "options": {
+        "colorMode": "none",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_connected_clients{job=\"redis-exporter\"}",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Memory Usage",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_memory_used_bytes{job=\"redis-exporter\"}",
+          "legendFormat": "Used"
+        },
+        {
+          "refId": "B",
+          "expr": "redis_memory_max_bytes{job=\"redis-exporter\"}",
+          "legendFormat": "Maximum"
+        },
+        {
+          "refId": "C",
+          "expr": "redis_memory_used_peak_bytes{job=\"redis-exporter\"}",
+          "legendFormat": "Peak"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Memory Saturation",
+      "type": "gauge",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 2,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 75},
+              {"color": "red", "value": 90}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * redis_memory_used_bytes{job=\"redis-exporter\"} / redis_memory_max_bytes{job=\"redis-exporter\"}",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Cache Hit Ratio",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 13},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * rate(redis_keyspace_hits_total{job=\"redis-exporter\"}[$__rate_interval]) / (rate(redis_keyspace_hits_total{job=\"redis-exporter\"}[$__rate_interval]) + rate(redis_keyspace_misses_total{job=\"redis-exporter\"}[$__rate_interval]))",
+          "legendFormat": "Cache Hit Ratio"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Cache Hits and Misses per Second",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 13},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(redis_keyspace_hits_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Hits"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(redis_keyspace_misses_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Misses"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Client Connections",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 21},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_connected_clients{job=\"redis-exporter\"}",
+          "legendFormat": "Connected"
+        },
+        {
+          "refId": "B",
+          "expr": "redis_blocked_clients{job=\"redis-exporter\"}",
+          "legendFormat": "Blocked"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Commands per Second",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 21},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(redis_commands_processed_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Commands"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Database Keys",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 29},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_db_keys{job=\"redis-exporter\"}",
+          "legendFormat": "{{db}} - Total"
+        },
+        {
+          "refId": "B",
+          "expr": "redis_db_keys_expiring{job=\"redis-exporter\"}",
+          "legendFormat": "{{db}} - Expiring"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Average Key TTL",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 29},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_db_avg_ttl_seconds{job=\"redis-exporter\"}",
+          "legendFormat": "{{db}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Expired and Evicted Keys per Second",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 37},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(redis_expired_keys_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Expired"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(redis_evicted_keys_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Evicted"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Network Traffic",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 37},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(redis_net_input_bytes_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Input"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(redis_net_output_bytes_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Output"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Command Latency",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 45},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.50, sum by (le) (rate(redis_commands_latencies_usec_bucket{job=\"redis-exporter\"}[$__rate_interval]))) / 1000",
+          "legendFormat": "P50"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(redis_commands_latencies_usec_bucket{job=\"redis-exporter\"}[$__rate_interval]))) / 1000",
+          "legendFormat": "P95"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(redis_commands_latencies_usec_bucket{job=\"redis-exporter\"}[$__rate_interval]))) / 1000",
+          "legendFormat": "P99"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "CPU Usage",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 45},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * rate(redis_cpu_user_seconds_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "User CPU"
+        },
+        {
+          "refId": "B",
+          "expr": "100 * rate(redis_cpu_sys_seconds_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "System CPU"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Persistence Status",
+      "type": "stat",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 53},
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "FAIL", "color": "red"},
+                "1": {"text": "OK", "color": "green"}
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "green", "value": 1}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_aof_enabled{job=\"redis-exporter\"}",
+          "legendFormat": "AOF Enabled",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "redis_aof_last_write_status{job=\"redis-exporter\"}",
+          "legendFormat": "AOF Write",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "redis_rdb_last_bgsave_status{job=\"redis-exporter\"}",
+          "legendFormat": "RDB Snapshot",
+          "instant": true
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "AOF Storage",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 53},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_aof_current_size_bytes{job=\"redis-exporter\"}",
+          "legendFormat": "Current Size"
+        },
+        {
+          "refId": "B",
+          "expr": "redis_aof_base_size_bytes{job=\"redis-exporter\"}",
+          "legendFormat": "Base Size"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Slow Commands",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 61},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_slowlog_length{job=\"redis-exporter\"}",
+          "legendFormat": "Slow Log Length"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Rejected Connections and Commands",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 61},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(redis_rejected_connections_total{job=\"redis-exporter\"}[$__rate_interval])",
+          "legendFormat": "Rejected Connections"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(redis_commands_rejected_calls_total{job=\"redis-exporter\"}[$__rate_interval]))",
+          "legendFormat": "Rejected Commands"
+        },
+        {
+          "refId": "C",
+          "expr": "sum(rate(redis_commands_failed_calls_total{job=\"redis-exporter\"}[$__rate_interval]))",
+          "legendFormat": "Failed Commands"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Exporter Scrape Duration",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 69},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "redis_exporter_last_scrape_duration_seconds{job=\"redis-exporter\"}",
+          "legendFormat": "Scrape Duration"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Exporter Scrape Errors",
+      "type": "timeseries",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 69},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 1}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (instance) (redis_exporter_last_scrape_error{job=\"redis-exporter\"})",
+          "legendFormat": "Scrape Error"
+        }
+      ]
+    }
+  ]
+}
