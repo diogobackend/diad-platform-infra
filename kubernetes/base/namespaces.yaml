@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: diad-observability
+  labels:
+    app.kubernetes.io/part-of: diad-platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: diad-data
+  labels:
+    app.kubernetes.io/part-of: diad-platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: diad-messaging
+  labels:
+    app.kubernetes.io/part-of: diad-platform
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: diad-applications
+  labels:
+    app.kubernetes.io/part-of: diad-platform
