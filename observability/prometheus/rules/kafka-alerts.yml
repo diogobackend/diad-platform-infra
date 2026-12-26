@@ -5,24 +5,22 @@ groups:
     rules:
       - alert: KafkaBrokerUnavailable
         expr: |
+          kafka_brokers{job="kafka-exporter"} < 1
+          or
           (
-            kafka_brokers{job="kafka-exporter"} < 1
-            or
-            (
-              up{job="kafka-exporter"} == 1
-              unless on (job, instance)
-              kafka_brokers{job="kafka-exporter"}
-            )
+            up{job="kafka-exporter"} == 1
+            unless on (job, instance)
+            kafka_brokers{job="kafka-exporter"}
           )
-          and on (job, instance)
-          (up{job="kafka-exporter"} == 1)
+          or
+          up{job="kafka-exporter"} == 0
         for: 1m
         labels:
           severity: critical
           category: kafka
         annotations:
-          summary: "Broker Kafka indisponível"
-          description: "Nenhum broker Kafka disponível ou reportado pelo Exporter."
+          summary: "Broker Kafka indisponível ou inacessível"
+          description: "Nenhum broker Kafka disponível ou falha na coleta de métricas pelo Exporter."
 
       - alert: KafkaHighConsumerLag
         expr: |

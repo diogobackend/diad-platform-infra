@@ -27,8 +27,8 @@ tests:
               severity: critical
               category: kafka
             exp_annotations:
-              summary: "Broker Kafka indisponível"
-              description: "Nenhum broker Kafka disponível ou reportado pelo Exporter."
+              summary: "Broker Kafka indisponível ou inacessível"
+              description: "Nenhum broker Kafka disponível ou falha na coleta de métricas pelo Exporter."
 
       - eval_time: 1m30s
         alertname: KafkaBrokerUnavailable
@@ -44,6 +44,10 @@ tests:
         values: '_ _ _ _ _ 1'
 
     alert_rule_test:
+      - eval_time: 45s
+        alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
       - eval_time: 1m
         alertname: KafkaBrokerUnavailable
         exp_alerts:
@@ -53,11 +57,125 @@ tests:
               severity: critical
               category: kafka
             exp_annotations:
-              summary: "Broker Kafka indisponível"
-              description: "Nenhum broker Kafka disponível ou reportado pelo Exporter."
+              summary: "Broker Kafka indisponível ou inacessível"
+              description: "Nenhum broker Kafka disponível ou falha na coleta de métricas pelo Exporter."
 
       - eval_time: 1m15s
         alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
+  # Exporter indisponível
+  - interval: 15s
+    input_series:
+      - series: 'up{job="kafka-exporter",instance="kafka-exporter:9308"}'
+        values: '1 0 0 0 0 0 1'
+
+      - series: 'kafka_brokers{job="kafka-exporter",instance="kafka-exporter:9308"}'
+        values: '1 stale _ _ _ _ 1'
+
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
+      - eval_time: 1m15s
+        alertname: KafkaBrokerUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              severity: critical
+              category: kafka
+            exp_annotations:
+              summary: "Broker Kafka indisponível ou inacessível"
+              description: "Nenhum broker Kafka disponível ou falha na coleta de métricas pelo Exporter."
+
+      - eval_time: 1m30s
+        alertname: KafkaBrokerUnavailable
+        exp_alerts: []
+
+  # Consumer Lag elevado
+  - interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag_sum{job="kafka-exporter",instance="kafka-exporter:9308",consumergroup="diad-test-group",topic="diad.test.events"}'
+        values: '0 100+0x20 0'
+
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: KafkaHighConsumerLag
+        exp_alerts: []
+
+      - eval_time: 5m15s
+        alertname: KafkaHighConsumerLag
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              consumergroup: diad-test-group
+              topic: diad.test.events
+              severity: warning
+              category: kafka
+            exp_annotations:
+              summary: "Consumer Lag elevado"
+              description: "Consumer Group diad-test-group possui 100 mensagens pendentes no tópico diad.test.events."
+
+      - eval_time: 5m30s
+        alertname: KafkaHighConsumerLag
+        exp_alerts: []
+
+  # Consumer Lag crítico
+  - interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag_sum{job="kafka-exporter",instance="kafka-exporter:9308",consumergroup="diad-test-group",topic="diad.test.events"}'
+        values: '0 1000+0x8 0'
+
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: KafkaCriticalConsumerLag
+        exp_alerts: []
+
+      - eval_time: 2m15s
+        alertname: KafkaCriticalConsumerLag
+        exp_alerts:
+          - exp_labels:
+              job: kafka-exporter
+              instance: kafka-exporter:9308
+              consumergroup: diad-test-group
+              topic: diad.test.events
+              severity: critical
+              category: kafka
+            exp_annotations:
+              summary: "Consumer Lag crítico"
+              description: "Consumer Group diad-test-group possui 1000 mensagens pendentes no tópico diad.test.events."
+
+      - eval_time: 2m30s
+        alertname: KafkaCriticalConsumerLag
+        exp_alerts: []
+
+  # Lag crítico não deve disparar alerta warning
+  - interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag_sum{job="kafka-exporter",instance="kafka-exporter:9308",consumergroup="diad-test-group",topic="diad.test.events"}'
+        values: '1000+0x24'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: KafkaHighConsumerLag
+        exp_alerts: []
+
+  # Tópicos internos não devem disparar alertas de lag
+  - interval: 15s
+    input_series:
+      - series: 'kafka_consumergroup_lag_sum{job="kafka-exporter",instance="kafka-exporter:9308",consumergroup="diad-test-group",topic="__consumer_offsets"}'
+        values: '1500+0x24'
+
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: KafkaHighConsumerLag
+        exp_alerts: []
+
+      - eval_time: 6m
+        alertname: KafkaCriticalConsumerLag
         exp_alerts: []
 
   # Partição com replicação insuficiente
