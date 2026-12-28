@@ -18,7 +18,7 @@ rules:
       - watch
   - apiGroups: [""]
     resources:
-      - nodes/metrics
+      - nodes/proxy
     verbs:
       - get
 ---

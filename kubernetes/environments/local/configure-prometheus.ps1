@@ -22,7 +22,7 @@ $config = $config.Replace(
     "rabbitmq.diad-messaging.svc.cluster.local:15692"
 )
 
-$config = $config.TrimEnd() + "`n`n" + @"
+$config = $config.TrimEnd() + "`n`n" + @'
   - job_name: kube-state-metrics
     metrics_path: /metrics
     static_configs:
@@ -32,7 +32,36 @@ $config = $config.TrimEnd() + "`n`n" + @"
     metrics_path: /metrics
     static_configs:
       - targets: ["kube-state-metrics.diad-observability.svc.cluster.local:8081"]
-"@ + "`n"
+
+  - job_name: kubernetes-cadvisor
+    scheme: https
+    kubernetes_sd_configs:
+      - role: node
+
+    authorization:
+      type: Bearer
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+    tls_config:
+      ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_node_name]
+        target_label: node
+
+      - target_label: __address__
+        replacement: kubernetes.default.svc:443
+
+      - source_labels: [__meta_kubernetes_node_name]
+        regex: (.+)
+        target_label: __metrics_path__
+        replacement: /api/v1/nodes/${1}/proxy/metrics/cadvisor
+
+    metric_relabel_configs:
+      - source_labels: [__name__]
+        regex: 'container_cpu_.*|container_memory_.*|container_fs_.*|container_network_.*|container_spec_.*|container_start_time_seconds|container_last_seen'
+        action: keep
+'@ + "`n"
 
 $tempFile = New-TemporaryFile
 
