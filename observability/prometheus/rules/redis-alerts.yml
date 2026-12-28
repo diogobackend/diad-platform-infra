@@ -154,16 +154,12 @@ groups:
           (
             histogram_quantile(
               0.99,
-              sum by (job, instance, le) (
-                rate(redis_commands_latencies_usec_bucket{job="redis-exporter"}[5m])
-              )
+              rate(redis_commands_latencies_usec_bucket{job="redis-exporter"}[5m])
             ) > 10000
           )
-          and on (job, instance)
+          and on (job, instance, cmd)
           (
-            sum by (job, instance) (
-              rate(redis_commands_latencies_usec_count{job="redis-exporter"}[5m])
-            ) > 10
+            rate(redis_commands_latencies_usec_count{job="redis-exporter"}[5m]) > 10
           )
         for: 5m
         labels:
@@ -171,4 +167,4 @@ groups:
           category: redis
         annotations:
           summary: "Alta latência de comandos"
-          description: "A latência P99 dos comandos Redis está acima de 10 milissegundos."
+          description: "A latência P99 do comando Redis {{ $labels.cmd }} está acima de 10 milissegundos."

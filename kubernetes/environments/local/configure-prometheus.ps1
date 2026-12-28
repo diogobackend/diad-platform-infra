@@ -1,8 +1,12 @@
 $ErrorActionPreference = "Stop"
 
-$source = Join-Path $PSScriptRoot "../../../observability/prometheus/prometheus.yml"
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
-$config = Get-Content -LiteralPath $source -Raw
+$source = Join-Path $PSScriptRoot "../../../observability/prometheus/prometheus.yml"
+$rulesSource = Join-Path $PSScriptRoot "../../../observability/prometheus/rules"
+
+$config = Get-Content -LiteralPath $source -Raw -Encoding UTF8
 
 $config = $config.Replace(
     "postgres-exporter:9187",
@@ -21,7 +25,11 @@ $config = $config.Replace(
 $tempFile = New-TemporaryFile
 
 try {
-    [System.IO.File]::WriteAllText($tempFile.FullName, $config)
+    [System.IO.File]::WriteAllText(
+        $tempFile.FullName,
+        $config,
+        [System.Text.UTF8Encoding]::new($false)
+    )
 
     kubectl --context docker-desktop create configmap prometheus-config `
         -n diad-observability `
@@ -30,8 +38,18 @@ try {
         kubectl --context docker-desktop apply -f -
 
     if ($LASTEXITCODE -ne 0) {
-        throw "Falha ao atualizar o ConfigMap."
+        throw "Falha ao atualizar o ConfigMap prometheus-config."
     }
 } finally {
     Remove-Item $tempFile.FullName -Force
+}
+
+kubectl --context docker-desktop create configmap prometheus-rules `
+    -n diad-observability `
+    --from-file="$rulesSource" `
+    --dry-run=client -o yaml |
+    kubectl --context docker-desktop apply -f -
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Falha ao atualizar o ConfigMap prometheus-rules."
 }

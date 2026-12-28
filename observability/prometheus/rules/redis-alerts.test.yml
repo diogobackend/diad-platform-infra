@@ -404,9 +404,10 @@ tests:
               instance: redis-exporter:9121
               severity: warning
               category: redis
+              cmd: get
             exp_annotations:
               summary: "Alta latência de comandos"
-              description: "A latência P99 dos comandos Redis está acima de 10 milissegundos."
+              description: "A latência P99 do comando Redis get está acima de 10 milissegundos."
 
   # Alta latência com baixo tráfego não deve disparar alerta
   - interval: 15s
@@ -422,6 +423,46 @@ tests:
 
       - series: 'redis_commands_latencies_usec_count{job="redis-exporter",instance="redis-exporter:9121",cmd="get"}'
         values: '0+15x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RedisHighCommandLatency
+        exp_alerts: []
+
+  # Latência saudável com tráfego suficiente
+  - interval: 15s
+    input_series:
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="1000"}'
+        values: '0+300x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="20000"}'
+        values: '0+300x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="+Inf"}'
+        values: '0+300x40'
+
+      - series: 'redis_commands_latencies_usec_count{job="redis-exporter",instance="redis-exporter:9121",cmd="get"}'
+        values: '0+300x40'
+
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: RedisHighCommandLatency
+        exp_alerts: []
+
+  # Sem comandos no intervalo não deve disparar alerta
+  - interval: 15s
+    input_series:
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="1000"}'
+        values: '0+0x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="20000"}'
+        values: '0+0x40'
+
+      - series: 'redis_commands_latencies_usec_bucket{job="redis-exporter",instance="redis-exporter:9121",cmd="get",le="+Inf"}'
+        values: '0+0x40'
+
+      - series: 'redis_commands_latencies_usec_count{job="redis-exporter",instance="redis-exporter:9121",cmd="get"}'
+        values: '0+0x40'
 
     alert_rule_test:
       - eval_time: 10m
