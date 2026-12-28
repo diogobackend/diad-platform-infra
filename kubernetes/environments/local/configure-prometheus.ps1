@@ -22,6 +22,18 @@ $config = $config.Replace(
     "rabbitmq.diad-messaging.svc.cluster.local:15692"
 )
 
+$config = $config.TrimEnd() + "`n`n" + @"
+  - job_name: kube-state-metrics
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["kube-state-metrics.diad-observability.svc.cluster.local:8080"]
+
+  - job_name: kube-state-metrics-telemetry
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["kube-state-metrics.diad-observability.svc.cluster.local:8081"]
+"@ + "`n"
+
 $tempFile = New-TemporaryFile
 
 try {

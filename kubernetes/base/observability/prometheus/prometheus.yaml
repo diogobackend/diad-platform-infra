@@ -32,7 +32,8 @@ spec:
         app.kubernetes.io/name: prometheus
         app.kubernetes.io/part-of: diad-platform
     spec:
-      automountServiceAccountToken: false
+      automountServiceAccountToken: true
+      serviceAccountName: prometheus
 
       securityContext:
         fsGroup: 65534
