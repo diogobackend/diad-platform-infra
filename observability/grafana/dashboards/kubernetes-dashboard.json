@@ -1,0 +1,603 @@
+{
+  "uid": "diad-kubernetes",
+  "title": "DIAD - Kubernetes Overview",
+  "description": "Monitoramento do cluster Kubernetes da DIAD Platform",
+  "tags": ["diad", "kubernetes", "infrastructure"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "timezone": "browser",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": "label_values(kube_pod_info, namespace)",
+        "regex": "/^diad-.*$/",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "diad-.*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Ready Nodes",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 5, "w": 6, "x": 0, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {"mode": "fixed", "fixedColor": "green"}
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Not Ready Nodes",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 5, "w": 6, "x": 6, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 1}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(1 - kube_node_status_condition{condition=\"Ready\",status=\"true\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Running Pods",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 5, "w": 6, "x": 12, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "color": {"mode": "fixed", "fixedColor": "green"}
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{namespace=~\"${namespace:regex}\",phase=\"Running\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Unhealthy Pods",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 5, "w": 6, "x": 18, "y": 0},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "red", "value": 1}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(kube_pod_status_phase{namespace=~\"${namespace:regex}\",phase=~\"Pending|Failed|Unknown\"})",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Node Readiness",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 7, "w": 12, "x": 0, "y": 5},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "Not Ready", "color": "red"},
+                "1": {"text": "Ready", "color": "green"}
+              }
+            }
+          ]
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "kube_node_status_condition{condition=\"Ready\",status=\"true\"}",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "condition": true,
+              "status": true,
+              "instance": true,
+              "job": true
+            },
+            "renameByName": {
+              "node": "Node",
+              "Value": "Status"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Pods by Namespace and Phase",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 7, "w": 12, "x": 12, "y": 5},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace, phase) (kube_pod_status_phase{namespace=~\"${namespace:regex}\"})",
+          "legendFormat": "{{namespace}} - {{phase}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Container CPU Usage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 9, "w": 12, "x": 0, "y": 12},
+      "fieldConfig": {
+        "defaults": {"unit": "cores", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{job=\"kubernetes-cadvisor\",namespace=~\"${namespace:regex}\",container!=\"\",container!=\"POD\"}[5m]))",
+          "legendFormat": "{{namespace}} / {{pod}} / {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Container Memory Usage",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 9, "w": 12, "x": 12, "y": 12},
+      "fieldConfig": {
+        "defaults": {"unit": "bytes", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace, pod, container) (container_memory_working_set_bytes{job=\"kubernetes-cadvisor\",namespace=~\"${namespace:regex}\",container!=\"\",container!=\"POD\"})",
+          "legendFormat": "{{namespace}} / {{pod}} / {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "CPU Usage, Requests and Limits by Namespace",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 21},
+      "fieldConfig": {
+        "defaults": {"unit": "cores", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace) (rate(container_cpu_usage_seconds_total{job=\"kubernetes-cadvisor\",namespace=~\"${namespace:regex}\",container!=\"\",container!=\"POD\"}[5m]))",
+          "legendFormat": "{{namespace}} - Usage"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (namespace) (kube_pod_container_resource_requests{namespace=~\"${namespace:regex}\",resource=\"cpu\"})",
+          "legendFormat": "{{namespace}} - Requests"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (namespace) (kube_pod_container_resource_limits{namespace=~\"${namespace:regex}\",resource=\"cpu\"})",
+          "legendFormat": "{{namespace}} - Limits"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Memory Usage, Requests and Limits by Namespace",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 21},
+      "fieldConfig": {
+        "defaults": {"unit": "bytes", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace) (container_memory_working_set_bytes{job=\"kubernetes-cadvisor\",namespace=~\"${namespace:regex}\",container!=\"\",container!=\"POD\"})",
+          "legendFormat": "{{namespace}} - Usage"
+        },
+        {
+          "refId": "B",
+          "expr": "sum by (namespace) (kube_pod_container_resource_requests{namespace=~\"${namespace:regex}\",resource=\"memory\"})",
+          "legendFormat": "{{namespace}} - Requests"
+        },
+        {
+          "refId": "C",
+          "expr": "sum by (namespace) (kube_pod_container_resource_limits{namespace=~\"${namespace:regex}\",resource=\"memory\"})",
+          "legendFormat": "{{namespace}} - Limits"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "CPU Limit Utilization",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 29},
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (namespace, pod, container) (rate(container_cpu_usage_seconds_total{job=\"kubernetes-cadvisor\",namespace=~\"${namespace:regex}\",container!=\"\",container!=\"POD\"}[5m])) / on(namespace,pod,container) (max by (namespace,pod,container) (kube_pod_container_resource_limits{namespace=~\"${namespace:regex}\",resource=\"cpu\"}) > 0)",
+          "legendFormat": "{{namespace}} / {{pod}} / {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Memory Limit Utilization",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 29},
+      "fieldConfig": {
+        "defaults": {"unit": "percent", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * sum by (namespace,pod,container) (container_memory_working_set_bytes{job=\"kubernetes-cadvisor\",namespace=~\"${namespace:regex}\",container!=\"\",container!=\"POD\"}) / on(namespace,pod,container) (max by (namespace,pod,container) (kube_pod_container_resource_limits{namespace=~\"${namespace:regex}\",resource=\"memory\"}) > 0)",
+          "legendFormat": "{{namespace}} / {{pod}} / {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Container Restarts",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 37},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace,pod,container) (kube_pod_container_status_restarts_total{namespace=~\"${namespace:regex}\"})",
+          "legendFormat": "{{namespace}} / {{pod}} / {{container}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Containers Not Ready",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 37},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace) (1 - kube_pod_container_status_ready{namespace=~\"${namespace:regex}\"})",
+          "legendFormat": "{{namespace}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Deployment Replicas",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 45},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "kube_deployment_spec_replicas{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{deployment}} - Desired"
+        },
+        {
+          "refId": "B",
+          "expr": "kube_deployment_status_replicas_available{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{deployment}} - Available"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "StatefulSet Replicas",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 45},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "kube_statefulset_replicas{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{statefulset}} - Desired"
+        },
+        {
+          "refId": "B",
+          "expr": "kube_statefulset_status_replicas_ready{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{statefulset}} - Ready"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "PersistentVolumeClaims by Phase",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 53},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (namespace,phase) (kube_persistentvolumeclaim_status_phase{namespace=~\"${namespace:regex}\"})",
+          "legendFormat": "{{namespace}} - {{phase}}"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Persistent Storage Requested",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 53},
+      "fieldConfig": {
+        "defaults": {"unit": "bytes", "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "ResourceQuota Utilization",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 61},
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "green", "value": null},
+              {"color": "yellow", "value": 75},
+              {"color": "red", "value": 90}
+            ]
+          }
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * kube_resourcequota{namespace=~\"${namespace:regex}\",type=\"used\"} / on(namespace,resourcequota,resource) (kube_resourcequota{namespace=~\"${namespace:regex}\",type=\"hard\"} > 0)",
+          "legendFormat": "{{namespace}} / {{resourcequota}} / {{resource}}"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Horizontal Pod Autoscaler Replicas",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 69},
+      "fieldConfig": {
+        "defaults": {"unit": "short", "decimals": 0, "min": 0}
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "kube_horizontalpodautoscaler_status_current_replicas{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{horizontalpodautoscaler}} - Current"
+        },
+        {
+          "refId": "B",
+          "expr": "kube_horizontalpodautoscaler_status_desired_replicas{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{horizontalpodautoscaler}} - Desired"
+        },
+        {
+          "refId": "C",
+          "expr": "kube_horizontalpodautoscaler_spec_min_replicas{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{horizontalpodautoscaler}} - Minimum"
+        },
+        {
+          "refId": "D",
+          "expr": "kube_horizontalpodautoscaler_spec_max_replicas{namespace=~\"${namespace:regex}\"}",
+          "legendFormat": "{{namespace}} / {{horizontalpodautoscaler}} - Maximum"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Kubernetes Monitoring Targets",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {"h": 5, "w": 24, "x": 0, "y": 77},
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {"text": "DOWN", "color": "red"},
+                "1": {"text": "UP", "color": "green"}
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {"color": "red", "value": null},
+              {"color": "green", "value": 1}
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=~\"kubernetes-cadvisor|kube-state-metrics|kube-state-metrics-telemetry\"}",
+          "legendFormat": "{{job}} / {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    }
+  ]
+}
