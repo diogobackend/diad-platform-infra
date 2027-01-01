@@ -120,7 +120,9 @@ groups:
 
       - alert: MonitoringTargetDown
         expr: |
-          up == 0
+          up{
+            job!~"kubernetes-cadvisor|kube-state-metrics|kube-state-metrics-telemetry"
+          } == 0
         for: 1m
         labels:
           severity: critical

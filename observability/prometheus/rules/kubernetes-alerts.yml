@@ -1,0 +1,410 @@
+groups:
+  - name: diad-kubernetes-alerts
+    interval: 15s
+
+    rules:
+      - alert: KubernetesNodeNotReady
+        expr: |
+          kube_node_status_condition{
+            condition="Ready",
+            status="true"
+          } == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "Node Kubernetes indisponível"
+          description: "O node {{ $labels.node }} não está Ready."
+
+      - alert: KubernetesPodPending
+        expr: |
+          kube_pod_status_phase{
+            namespace=~"diad-.*",
+            phase="Pending"
+          } == 1
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Pod pendente"
+          description: "O pod {{ $labels.namespace }}/{{ $labels.pod }} está Pending há pelo menos 5 minutos."
+
+      - alert: KubernetesPodFailed
+        expr: |
+          kube_pod_status_phase{
+            namespace=~"diad-.*",
+            phase="Failed"
+          } == 1
+        for: 1m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "Falha de pod"
+          description: "O pod {{ $labels.namespace }}/{{ $labels.pod }} está em estado Failed."
+
+      - alert: KubernetesPodCrashLooping
+        expr: |
+          max_over_time(
+            kube_pod_container_status_waiting_reason{
+              namespace=~"diad-.*",
+              reason="CrashLoopBackOff"
+            }[5m]
+          ) == 1
+        for: 5m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "Container em CrashLoopBackOff"
+          description: "O container {{ $labels.container }} do pod {{ $labels.namespace }}/{{ $labels.pod }} apresenta ocorrências recorrentes de CrashLoopBackOff."
+
+      - alert: KubernetesContainerNotReady
+        expr: |
+          (
+            kube_pod_container_status_ready{
+              namespace=~"diad-.*"
+            } == 0
+          )
+          and on (namespace, pod, uid)
+          (
+            kube_pod_status_phase{
+              namespace=~"diad-.*",
+              phase="Running"
+            } == 1
+          )
+          unless on (namespace, pod, uid)
+          (
+            kube_pod_deletion_timestamp{
+              namespace=~"diad-.*"
+            } > 0
+          )
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Container indisponível"
+          description: "O container {{ $labels.container }} do pod {{ $labels.namespace }}/{{ $labels.pod }} não está Ready."
+
+      - alert: KubernetesContainerRestarting
+        expr: |
+          increase(
+            kube_pod_container_status_restarts_total{
+              namespace=~"diad-.*"
+            }[10m]
+          ) >= 3
+        for: 0m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Reinicializações frequentes de container"
+          description: "O container {{ $labels.container }} do pod {{ $labels.namespace }}/{{ $labels.pod }} apresentou aumento de pelo menos 3 reinicializações nos últimos 10 minutos."
+
+      - alert: KubernetesContainerHighCPU
+        expr: |
+          (
+            sum by (namespace, pod, container) (
+              rate(
+                container_cpu_usage_seconds_total{
+                  job="kubernetes-cadvisor",
+                  namespace=~"diad-.*",
+                  container!="",
+                  container!="POD"
+                }[5m]
+              )
+            )
+            /
+            on (namespace, pod, container)
+            (
+              max by (namespace, pod, container) (
+                kube_pod_container_resource_limits{
+                  namespace=~"diad-.*",
+                  resource="cpu",
+                  unit="core"
+                }
+              ) > 0
+            )
+          ) > 0.80
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Alto consumo de CPU"
+          description: "O container {{ $labels.container }} do pod {{ $labels.namespace }}/{{ $labels.pod }} está utilizando mais de 80% do limite de CPU."
+
+      - alert: KubernetesContainerHighMemory
+        expr: |
+          (
+            sum by (namespace, pod, container) (
+              container_memory_working_set_bytes{
+                job="kubernetes-cadvisor",
+                namespace=~"diad-.*",
+                container!="",
+                container!="POD"
+              }
+            )
+            /
+            on (namespace, pod, container)
+            (
+              max by (namespace, pod, container) (
+                kube_pod_container_resource_limits{
+                  namespace=~"diad-.*",
+                  resource="memory",
+                  unit="byte"
+                }
+              ) > 0
+            )
+          ) > 0.80
+          and
+          (
+            sum by (namespace, pod, container) (
+              container_memory_working_set_bytes{
+                job="kubernetes-cadvisor",
+                namespace=~"diad-.*",
+                container!="",
+                container!="POD"
+              }
+            )
+            /
+            on (namespace, pod, container)
+            (
+              max by (namespace, pod, container) (
+                kube_pod_container_resource_limits{
+                  namespace=~"diad-.*",
+                  resource="memory",
+                  unit="byte"
+                }
+              ) > 0
+            )
+          ) <= 0.95
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Alto consumo de memória"
+          description: "O container {{ $labels.container }} do pod {{ $labels.namespace }}/{{ $labels.pod }} está utilizando mais de 80% do limite de memória."
+
+      - alert: KubernetesContainerCriticalMemory
+        expr: |
+          (
+            sum by (namespace, pod, container) (
+              container_memory_working_set_bytes{
+                job="kubernetes-cadvisor",
+                namespace=~"diad-.*",
+                container!="",
+                container!="POD"
+              }
+            )
+            /
+            on (namespace, pod, container)
+            (
+              max by (namespace, pod, container) (
+                kube_pod_container_resource_limits{
+                  namespace=~"diad-.*",
+                  resource="memory",
+                  unit="byte"
+                }
+              ) > 0
+            )
+          ) > 0.95
+        for: 2m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "Consumo crítico de memória"
+          description: "O container {{ $labels.container }} do pod {{ $labels.namespace }}/{{ $labels.pod }} está utilizando mais de 95% do limite de memória."
+
+      - alert: KubernetesDeploymentReplicasMismatch
+        expr: |
+          kube_deployment_status_replicas_available{
+            namespace=~"diad-.*"
+          }
+          <
+          kube_deployment_spec_replicas{
+            namespace=~"diad-.*"
+          }
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Deployment com réplicas indisponíveis"
+          description: "O Deployment {{ $labels.namespace }}/{{ $labels.deployment }} possui menos réplicas disponíveis que o esperado."
+
+      - alert: KubernetesStatefulSetReplicasMismatch
+        expr: |
+          kube_statefulset_status_replicas_ready{
+            namespace=~"diad-.*"
+          }
+          <
+          kube_statefulset_replicas{
+            namespace=~"diad-.*"
+          }
+        for: 5m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "StatefulSet com réplicas indisponíveis"
+          description: "O StatefulSet {{ $labels.namespace }}/{{ $labels.statefulset }} possui menos réplicas prontas que o esperado."
+
+      - alert: KubernetesPVCPending
+        expr: |
+          kube_persistentvolumeclaim_status_phase{
+            namespace=~"diad-.*",
+            phase="Pending"
+          } == 1
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "PersistentVolumeClaim pendente"
+          description: "O PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} está Pending há pelo menos 5 minutos."
+
+      - alert: KubernetesPVCLost
+        expr: |
+          kube_persistentvolumeclaim_status_phase{
+            namespace=~"diad-.*",
+            phase="Lost"
+          } == 1
+        for: 1m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "PersistentVolumeClaim perdido"
+          description: "O PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} está em estado Lost."
+
+      - alert: KubernetesResourceQuotaHigh
+        expr: |
+          (
+            kube_resourcequota{
+              namespace=~"diad-.*",
+              type="used"
+            }
+            /
+            on (namespace, resourcequota, resource)
+            (
+              kube_resourcequota{
+                namespace=~"diad-.*",
+                type="hard"
+              } > 0
+            )
+          ) > 0.85
+          and
+          (
+            kube_resourcequota{
+              namespace=~"diad-.*",
+              type="used"
+            }
+            /
+            on (namespace, resourcequota, resource)
+            (
+              kube_resourcequota{
+                namespace=~"diad-.*",
+                type="hard"
+              } > 0
+            )
+          ) < 1
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Alta utilização de ResourceQuota"
+          description: "A quota {{ $labels.resourcequota }} do namespace {{ $labels.namespace }} ultrapassou 85% para o recurso {{ $labels.resource }}."
+
+      - alert: KubernetesResourceQuotaCritical
+        expr: |
+          (
+            kube_resourcequota{
+              namespace=~"diad-.*",
+              type="used"
+            }
+            /
+            on (namespace, resourcequota, resource)
+            (
+              kube_resourcequota{
+                namespace=~"diad-.*",
+                type="hard"
+              } > 0
+            )
+          ) >= 1
+        for: 2m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "ResourceQuota esgotada"
+          description: "A quota {{ $labels.resourcequota }} do namespace {{ $labels.namespace }} atingiu ou ultrapassou 100% para o recurso {{ $labels.resource }}."
+
+      - alert: KubernetesHPAMaxedOut
+        expr: |
+          (
+            kube_horizontalpodautoscaler_status_current_replicas{
+              namespace=~"diad-.*"
+            }
+            >=
+            kube_horizontalpodautoscaler_spec_max_replicas{
+              namespace=~"diad-.*"
+            }
+          )
+          and on (namespace, horizontalpodautoscaler)
+          (
+            kube_horizontalpodautoscaler_status_condition{
+              namespace=~"diad-.*",
+              condition="ScalingLimited",
+              status="true"
+            } == 1
+          )
+        for: 10m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "HPA atingiu o limite de escalonamento"
+          description: "O HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} atingiu o máximo de réplicas e apresenta limitação de escalonamento."
+
+      - alert: KubernetesHPAScalingFailure
+        expr: |
+          kube_horizontalpodautoscaler_status_condition{
+            namespace=~"diad-.*",
+            condition=~"AbleToScale|ScalingActive",
+            status="false"
+          } == 1
+        for: 5m
+        labels:
+          severity: warning
+          category: kubernetes
+        annotations:
+          summary: "Falha no escalonamento automático"
+          description: "O HPA {{ $labels.namespace }}/{{ $labels.horizontalpodautoscaler }} apresenta falha na condição {{ $labels.condition }}."
+
+      - alert: KubernetesMonitoringTargetDown
+        expr: |
+          (
+            up{
+              job=~"kubernetes-cadvisor|kube-state-metrics|kube-state-metrics-telemetry"
+            } == 0
+          )
+          or
+          absent(up{job="kube-state-metrics"})
+          or
+          absent(up{job="kube-state-metrics-telemetry"})
+          or
+          absent(up{job="kubernetes-cadvisor"})
+        for: 1m
+        labels:
+          severity: critical
+          category: kubernetes
+        annotations:
+          summary: "Falha no monitoramento do Kubernetes"
+          description: "O target do job {{ $labels.job }} está indisponível ou ausente."

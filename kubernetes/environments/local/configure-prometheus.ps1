@@ -22,6 +22,12 @@ $config = $config.Replace(
     "rabbitmq.diad-messaging.svc.cluster.local:15692"
 )
 
+$config = $config.Replace(
+    '  - "/etc/prometheus/rules/redis-alerts.yml"',
+    ('  - "/etc/prometheus/rules/redis-alerts.yml"' + "`n" +
+     '  - "/etc/prometheus/rules/kubernetes-alerts.yml"')
+)
+
 $config = $config.TrimEnd() + "`n`n" + @'
   - job_name: kube-state-metrics
     metrics_path: /metrics

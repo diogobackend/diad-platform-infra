@@ -1,0 +1,344 @@
+rule_files:
+  - kubernetes-alerts.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: KubernetesNodeNotReady
+    interval: 15s
+    input_series:
+      - series: 'kube_node_status_condition{node="test-node",condition="Ready",status="true"}'
+        values: '0+0x12'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesNodeNotReady",alertstate="firing"})'
+        eval_time: 1m
+        exp_samples: []
+
+      - expr: 'count(ALERTS{alertname="KubernetesNodeNotReady",alertstate="firing"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesPodPending
+    interval: 15s
+    input_series:
+      - series: 'kube_pod_status_phase{namespace="diad-applications",pod="test-pod",phase="Pending",uid="test-uid"}'
+        values: '1+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesPodPending",alertstate="firing"})'
+        eval_time: 4m
+        exp_samples: []
+
+      - expr: 'count(ALERTS{alertname="KubernetesPodPending",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesPodFailed
+    interval: 15s
+    input_series:
+      - series: 'kube_pod_status_phase{namespace="diad-applications",pod="test-pod",phase="Failed",uid="test-uid"}'
+        values: '1+0x8'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesPodFailed",alertstate="firing"})'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesPodCrashLooping
+    interval: 15s
+    input_series:
+      - series: 'kube_pod_container_status_waiting_reason{namespace="diad-applications",pod="test-pod",container="app",reason="CrashLoopBackOff",uid="test-uid"}'
+        values: '1+0x7 stale 1+0x7 stale 1+0x7 stale 0+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesPodCrashLooping",alertstate="firing"})'
+        eval_time: 4m
+        exp_samples: []
+
+      - expr: 'count(ALERTS{alertname="KubernetesPodCrashLooping",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+      - expr: 'count(ALERTS{alertname="KubernetesPodCrashLooping",alertstate="firing"})'
+        eval_time: 12m
+        exp_samples: []
+
+  - name: KubernetesContainerNotReady
+    interval: 15s
+    input_series:
+      - series: 'kube_pod_container_status_ready{namespace="diad-applications",pod="test-pod",container="app",uid="test-uid"}'
+        values: '0+0x24'
+
+      - series: 'kube_pod_status_phase{namespace="diad-applications",pod="test-pod",phase="Running",uid="test-uid"}'
+        values: '1+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesContainerNotReady",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesContainerRestarting
+    interval: 15s
+    input_series:
+      - series: 'kube_pod_container_status_restarts_total{namespace="diad-applications",pod="test-pod",container="app",uid="test-uid"}'
+        values: '0+1x40'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesContainerRestarting",alertstate="firing"})'
+        eval_time: 10m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesContainerHighCPU
+    interval: 15s
+    input_series:
+      - series: 'container_cpu_usage_seconds_total{job="kubernetes-cadvisor",namespace="diad-applications",pod="test-pod",container="app"}'
+        values: '0+13.5x40'
+
+      - series: 'kube_pod_container_resource_limits{namespace="diad-applications",pod="test-pod",container="app",resource="cpu",unit="core"}'
+        values: '1+0x40'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesContainerHighCPU",alertstate="firing"})'
+        eval_time: 10m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesContainerHighMemory
+    interval: 15s
+    input_series:
+      - series: 'container_memory_working_set_bytes{job="kubernetes-cadvisor",namespace="diad-applications",pod="test-pod",container="app"}'
+        values: '90000000+0x24'
+
+      - series: 'kube_pod_container_resource_limits{namespace="diad-applications",pod="test-pod",container="app",resource="memory",unit="byte"}'
+        values: '100000000+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesContainerHighMemory",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+      - expr: 'count(ALERTS{alertname="KubernetesContainerCriticalMemory",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples: []
+
+  - name: KubernetesContainerCriticalMemory
+    interval: 15s
+    input_series:
+      - series: 'container_memory_working_set_bytes{job="kubernetes-cadvisor",namespace="diad-applications",pod="test-pod",container="app"}'
+        values: '98000000+0x24'
+
+      - series: 'kube_pod_container_resource_limits{namespace="diad-applications",pod="test-pod",container="app",resource="memory",unit="byte"}'
+        values: '100000000+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesContainerCriticalMemory",alertstate="firing"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+      - expr: 'count(ALERTS{alertname="KubernetesContainerHighMemory",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples: []
+
+  - name: KubernetesDeploymentReplicasMismatch
+    interval: 15s
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="diad-applications",deployment="test-deployment"}'
+        values: '1+0x24'
+
+      - series: 'kube_deployment_spec_replicas{namespace="diad-applications",deployment="test-deployment"}'
+        values: '3+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesDeploymentReplicasMismatch",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesStatefulSetReplicasMismatch
+    interval: 15s
+    input_series:
+      - series: 'kube_statefulset_status_replicas_ready{namespace="diad-data",statefulset="test-statefulset"}'
+        values: '0+0x24'
+
+      - series: 'kube_statefulset_replicas{namespace="diad-data",statefulset="test-statefulset"}'
+        values: '1+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesStatefulSetReplicasMismatch",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesPVCPending
+    interval: 15s
+    input_series:
+      - series: 'kube_persistentvolumeclaim_status_phase{namespace="diad-data",persistentvolumeclaim="test-pvc",phase="Pending"}'
+        values: '1+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesPVCPending",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesPVCLost
+    interval: 15s
+    input_series:
+      - series: 'kube_persistentvolumeclaim_status_phase{namespace="diad-data",persistentvolumeclaim="test-pvc",phase="Lost"}'
+        values: '1+0x8'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesPVCLost",alertstate="firing"})'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesResourceQuotaHigh
+    interval: 15s
+    input_series:
+      - series: 'kube_resourcequota{namespace="diad-applications",resourcequota="test-quota",resource="pods",type="used"}'
+        values: '9+0x24'
+
+      - series: 'kube_resourcequota{namespace="diad-applications",resourcequota="test-quota",resource="pods",type="hard"}'
+        values: '10+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesResourceQuotaHigh",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+      - expr: 'count(ALERTS{alertname="KubernetesResourceQuotaCritical",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples: []
+
+  - name: KubernetesResourceQuotaCritical
+    interval: 15s
+    input_series:
+      - series: 'kube_resourcequota{namespace="diad-applications",resourcequota="test-quota",resource="pods",type="used"}'
+        values: '10+0x24'
+
+      - series: 'kube_resourcequota{namespace="diad-applications",resourcequota="test-quota",resource="pods",type="hard"}'
+        values: '10+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesResourceQuotaCritical",alertstate="firing"})'
+        eval_time: 3m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+      - expr: 'count(ALERTS{alertname="KubernetesResourceQuotaHigh",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples: []
+
+  - name: KubernetesHPAMaxedOut
+    interval: 15s
+    input_series:
+      - series: 'kube_horizontalpodautoscaler_status_current_replicas{namespace="diad-applications",horizontalpodautoscaler="test-hpa"}'
+        values: '3+0x44'
+
+      - series: 'kube_horizontalpodautoscaler_spec_max_replicas{namespace="diad-applications",horizontalpodautoscaler="test-hpa"}'
+        values: '3+0x44'
+
+      - series: 'kube_horizontalpodautoscaler_status_condition{namespace="diad-applications",horizontalpodautoscaler="test-hpa",condition="ScalingLimited",status="true"}'
+        values: '1+0x44'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesHPAMaxedOut",alertstate="firing"})'
+        eval_time: 9m
+        exp_samples: []
+
+      - expr: 'count(ALERTS{alertname="KubernetesHPAMaxedOut",alertstate="firing"})'
+        eval_time: 11m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesHPAScalingFailure
+    interval: 15s
+    input_series:
+      - series: 'kube_horizontalpodautoscaler_status_condition{namespace="diad-applications",horizontalpodautoscaler="test-hpa",condition="ScalingActive",status="false"}'
+        values: '1+0x24'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesHPAScalingFailure",alertstate="firing"})'
+        eval_time: 6m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesMonitoringTargetDown
+    interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="test:8080"}'
+        values: '0+0x8'
+
+      - series: 'up{job="kube-state-metrics-telemetry",instance="test:8081"}'
+        values: '1+0x8'
+
+      - series: 'up{job="kubernetes-cadvisor",instance="test-node"}'
+        values: '1+0x8'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesMonitoringTargetDown",alertstate="firing"})'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesMonitoringTargetAbsent
+    interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="test:8080"}'
+        values: '1+0x8'
+
+      - series: 'up{job="kube-state-metrics-telemetry",instance="test:8081"}'
+        values: '1+0x8'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesMonitoringTargetDown",alertstate="firing",job="kubernetes-cadvisor"})'
+        eval_time: 2m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  - name: KubernetesMonitoringTargetsHealthy
+    interval: 15s
+    input_series:
+      - series: 'up{job="kube-state-metrics",instance="test:8080"}'
+        values: '1+0x8'
+
+      - series: 'up{job="kube-state-metrics-telemetry",instance="test:8081"}'
+        values: '1+0x8'
+
+      - series: 'up{job="kubernetes-cadvisor",instance="test-node"}'
+        values: '1+0x8'
+
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="KubernetesMonitoringTargetDown",alertstate="firing"})'
+        eval_time: 2m
+        exp_samples: []
